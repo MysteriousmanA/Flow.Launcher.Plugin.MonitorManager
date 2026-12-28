@@ -21,6 +21,7 @@ public class NativeTests
         public IEnumerable<WindowInfo> Candidates(string device) =>
             desktop.Candidates(device).Where(w => Owns(w.Id));
         public bool Exists(WindowId id) => Owns(id) && desktop.Exists(id);
+        public bool IsMoveProtected(uint process) => desktop.IsMoveProtected(process);
         public bool Place(WindowInfo current, WindowInfo destination) =>
             Owns(current.Id) && Owns(destination.Id) && desktop.Place(current, destination);
         public bool Minimize(WindowInfo window) => Owns(window.Id) && desktop.Minimize(window);

@@ -73,6 +73,7 @@ internal sealed class WindowMoves(IDesktop windows)
 
     private Outcome Commit(List<Move> pending)
     {
+        int skipped = pending.RemoveAll(item => windows.IsMoveProtected(item.Current.Id.Process));
         int changed = 0;
         foreach (var item in Apply(pending))
         {
@@ -80,14 +81,18 @@ internal sealed class WindowMoves(IDesktop windows)
             else saved[item.Current.Id] = item.Backup;
             changed++;
         }
-        return new(changed, pending.Count - changed);
+        return new(changed, pending.Count - changed, Skipped: skipped);
     }
 
     public Outcome Undo(MonitorInfo[] monitors)
     {
         ForgetClosed();
         var pending = new List<Move>();
-        if (saved.Count == 0) return new(0, 0);
+        // Protection can be enabled after a move. Retire old undo entries even
+        // when the window is minimized or its original display is disconnected.
+        var protectedIds = saved.Keys.Where(id => windows.IsMoveProtected(id.Process)).ToArray();
+        foreach (var id in protectedIds) saved.Remove(id);
+        if (saved.Count == 0) return new(0, 0, Skipped: protectedIds.Length);
         var visible = monitors.SelectMany(m => windows.Candidates(m.Device)).DistinctBy(w => w.Id).ToDictionary(w => w.Id);
         foreach (var (id, entry) in saved.ToArray())
         {
@@ -113,7 +118,7 @@ internal sealed class WindowMoves(IDesktop windows)
             saved.Remove(item.Current.Id);
             changed++;
         }
-        return new(changed, saved.Count);
+        return new(changed, saved.Count, Skipped: protectedIds.Length);
     }
 
     private void ForgetClosed()

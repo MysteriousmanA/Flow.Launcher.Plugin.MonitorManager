@@ -21,12 +21,13 @@ internal interface IDesktop
     bool Minimize(WindowInfo window);
     bool IsMinimized(WindowId id);
     bool Restore(WindowInfo window);
+    bool IsMoveProtected(uint process);
     bool Place(WindowInfo current, WindowInfo destination);
     bool Exists(WindowId id);
 }
 
 internal enum Command { Toggle, Restore, All, Move, Send, Swap, Rescue, Undo }
-internal readonly record struct Outcome(int Changed, int Failed, bool Missing = false);
+internal readonly record struct Outcome(int Changed, int Failed, bool Missing = false, int Skipped = 0);
 
 internal sealed class Desktop(IDesktop windows)
 {

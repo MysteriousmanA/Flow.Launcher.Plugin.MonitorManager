@@ -21,6 +21,12 @@ Build v0.5.0 from source to use the cat. The v0.3.1 download above does not incl
 - **Toggle** hides or restores one monitor and offers **Hide all**. **Gather**, **Restore**, **Rescue** and **Undo** share the same behavior and history as the commands below. Rescue cannot be undone.
 - Right-click to hide or reset the cat. To bring it back, enable **Show pixel cat shortcut menu** in Flow's Monitor Manager plugin settings.
 
+## Protected processes (v0.5.2)
+
+Open Monitor Manager in Flow's plugin settings. Enter one process name per line and click **Save protected processes** to apply immediately. The default entry `exefile.exe` covers every EVE client, including newly launched instances. Names match exactly, ignoring case and the optional `.exe` suffix. Save an empty list to disable protection.
+
+Both the cat and Flow commands skip protected windows for Send, Gather, Transfer, Swap, Rescue and Undo. With protection enabled, windows whose process names cannot be read are skipped too. Hide and Restore remain available. Protection leaves windows on their current displays. It cannot prevent Windows or other applications from moving them.
+
 ## Commands
 
 Open Flow Launcher, type a command and press Enter on the desired result. Type `window` for the menu. Use `window hide` or `window move` to check monitor numbers. The plugin uses the number in each Windows display device name (for example, `DISPLAY2`), which can differ from the labels in Display Settings.

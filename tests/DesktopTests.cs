@@ -23,6 +23,8 @@ public class DesktopTests
         public HashSet<WindowId> Hidden = [new(5, 50, 5)];
         public List<WindowInfo> Restored = [];
         public WindowId? ActiveWindow { get; set; }
+        public HashSet<uint> Protected = [];
+        public bool IsMoveProtected(uint process) => Protected.Contains(process);
         public int Deny;
 
         public MonitorInfo[] Monitors() => Screens;

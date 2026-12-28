@@ -176,10 +176,16 @@ internal sealed class WindowsDesktop : IDesktop, IDisposable
 
     public bool Exists(WindowId id) => Identify(id.Handle) == id;
 
+    private volatile MoveProtection protection = new(MoveProtection.Default);
+
+    public void SetProtectedProcesses(string? names) => protection = new MoveProtection(names);
+    public bool IsMoveProtected(uint process) => protection.Blocks(process);
+
     public bool Place(WindowInfo current, WindowInfo destination)
     {
         var hwnd = current.Id.Handle;
-        if (current.Id != destination.Id || Inspect(hwnd, current.Device) != current ||
+        if (current.Id != destination.Id || IsMoveProtected(current.Id.Process) ||
+            Inspect(hwnd, current.Device) != current ||
             !Screen.AllScreens.Any(s => s.DeviceName == destination.Device))
             return false;
 

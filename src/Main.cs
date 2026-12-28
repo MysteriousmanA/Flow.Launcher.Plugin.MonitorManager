@@ -227,6 +227,9 @@ public sealed partial class Main : IPlugin, ISettingProvider, IDisposable
                     Text("请确认原屏幕已连接、窗口未最小化，再重试", "Reconnect the original monitor and unminimize the windows, then retry."));
             else if (result.Failed > 0)
                 api?.ShowMsgError(Text($"有 {result.Failed} 个窗口未能切换", $"Could not switch {result.Failed} window(s)"));
+            else if (result.Skipped > 0)
+                api?.ShowMsg(Text($"已移动 {result.Changed} 个窗口，已保护 {result.Skipped} 个窗口",
+                    $"Moved {result.Changed}, protected {result.Skipped} window(s)"));
             else if (command == Command.Send && result.Changed == 0)
                 api?.ShowMsg(Text("没有可移动的活动窗口，或窗口已在目标屏幕", "No eligible active window, or already on that monitor"));
             else if (result.Changed == 0)
