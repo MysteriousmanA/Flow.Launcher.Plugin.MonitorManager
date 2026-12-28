@@ -1,6 +1,6 @@
 # Monitor Manager for Flow Launcher
 
-[Download v0.3.1](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip) · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Shortcuts](#query-shortcuts) · [Testing](#testing)
+[Download v0.6.1](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.6.1/MonitorManager-0.6.1.zip) · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Shortcuts](#query-shortcuts) · [Testing](#testing)
 
 Manage windows across physical monitors with [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) on Windows. Type `window hide` or `window move` and [choose a screen](#choose-a-monitor) with the pointer, keyboard or layout diagram.
 
@@ -13,7 +13,7 @@ Manage windows across physical monitors with [Flow Launcher](https://github.com/
 
 ## Pixel cat menu (v0.5.0)
 
-Build v0.5.0 from source to use the cat. The v0.3.1 download above does not include it. The cat starts with Flow in the lower-right corner of the primary monitor.
+The cat starts with Flow in the lower-right corner of the primary monitor.
 
 - In v0.6.0, right-click the cat and choose **Layout**. Check at least one shortcut, then use the arrows to change the clockwise order from the top. The preview updates as you edit. **Save** keeps the layout across restarts. Use **Reset** and save to restore all eight actions. Flow commands and query shortcuts stay available.
 - Starting in v0.6.1, scroll down in **Layout** and check a numbered action such as **Toggle 2**. After saving, click **Hide 2** or **Restore 2** directly. You can also pin Send, Gather, transfers and swaps to specific monitors. Keep up to eight shortcuts. Offline shortcuts are inactive.
@@ -50,7 +50,7 @@ Open Flow Launcher, type a command and press Enter on the desired result. Type `
 | `window rescue` | Center fully off-screen windows on the primary monitor after disconnecting a display. Partially visible and minimized windows stay put. |
 | `window undo` | Return moved windows to their original monitors, positions, sizes and maximized states where possible. |
 
-The four new commands require v0.4.0. The v0.3.1 download above does not include them. Use `window send` to list destinations or `window swap` to list pairs. If no eligible active window was recorded, switch back to the intended window and reopen Flow. The plugin never substitutes another window.
+Use `window send` to list destinations or `window swap` to list pairs. If no eligible active window was recorded, switch back to the intended window and reopen Flow. The plugin never substitutes another window.
 
 `send`, `move` and `swap` share the same undo history. Undo returns each window to its first recorded layout. Rescue cannot be undone to avoid sending windows off screen again.
 
@@ -103,7 +103,7 @@ Each shortcut matches a complete query. Check the numbers listed under `window h
 
 Requires Windows and Flow Launcher 2.1.4 or later. To install manually, follow these steps.
 
-1. Download [MonitorManager-0.3.1.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip). The archive contains the compiled plugin.
+1. Download [MonitorManager-0.6.1.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.6.1/MonitorManager-0.6.1.zip). The archive contains the compiled plugin.
 2. Restore your window layout before upgrading, then exit Flow Launcher from its tray menu.
 3. Create or open the plugin directory for your installation.
    - Standard installation — `%APPDATA%\FlowLauncher\Plugins\MonitorManager`

@@ -1,6 +1,6 @@
 # Monitor Manager 多屏窗口管理
 
-[下载 v0.3.1 安装包](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip) · [English](README.md) · [安装](#安装) · [命令](#命令) · [配置缩写](#配置查询缩写) · [测试](#测试)
+[下载 v0.6.1 安装包](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.6.1/MonitorManager-0.6.1.zip) · [English](README.md) · [安装](#安装) · [命令](#命令) · [配置缩写](#配置查询缩写) · [测试](#测试)
 
 这是一个适用于 Windows 多显示器环境的 [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) 插件。输入 `window hide` 或 `window move`，就能用鼠标、键盘或[屏幕布局图](#选择目标屏幕)选择显示器。
 
@@ -13,7 +13,7 @@
 
 ## 像素猫快捷菜单（v0.5.0）
 
-从源码构建 v0.5.0 后，默认会在主屏右下角显示一只像素猫。页面顶部的 v0.3.1 安装包不含桌宠。桌宠随 Flow 启动和退出。
+默认会在主屏右下角显示一只像素猫。桌宠随 Flow 启动和退出。
 
 - 从 v0.6.0 起，右键点击小猫 → **自定义布局**，勾选要保留的左键功能，用上下箭头调整顺序。预览从正上方开始顺时针排列。至少保留一项，点击**保存**后重启仍然生效。要恢复全部八项，点击**恢复默认**再保存。隐藏菜单项不影响 Flow 命令和捷径。
 - 从 v0.6.1 起，在**自定义布局**中向下滚动，勾选带屏幕编号的功能，例如“收起/恢复 2”。保存后，点击“收起 2”直接显示 2 号屏桌面，再点击“恢复 2”即可复原。也可固定单窗移动、集中窗口、指定来源移动和两屏交换。最多保留 8 项，屏幕离线时按钮不会执行。
@@ -50,7 +50,7 @@
 | `window rescue` | 拔掉外接屏后，将完全在屏幕外的普通窗口移回主屏中央。部分可见或已最小化的窗口不会移动。 |
 | `window undo` | 尽量恢复被移动窗口原来的屏幕、位置、大小和最大化状态。 |
 
-以上四条新增命令需要 v0.4.0，页面顶部的 v0.3.1 安装包不包含这些功能。输入 `window send` 可选目标屏，输入 `window swap` 可选屏幕组合。若没有记录到可移动的活动窗口，请先切回目标窗口，再唤起 Flow。插件不会改选其他窗口。
+输入 `window send` 可选目标屏，输入 `window swap` 可选屏幕组合。若没有记录到可移动的活动窗口，请先切回目标窗口，再唤起 Flow。插件不会改选其他窗口。
 
 `send`、`move` 和 `swap` 共用撤销记录。`undo` 会恢复各窗口首次移动前的布局。`rescue` 不能撤销，以免窗口再次移出屏幕。
 
@@ -103,7 +103,7 @@ Flow Launcher 可以把 `wh2` 展开为 `window hide 2`。安装插件后，你�
 
 需要 Windows 和 Flow Launcher 2.1.4 或更高版本。以下步骤适用于手动安装。
 
-1. 下载 [MonitorManager-0.3.1.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip)。安装插件无需编译源码。
+1. 下载 [MonitorManager-0.6.1.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.6.1/MonitorManager-0.6.1.zip)。安装插件无需编译源码。
 2. 升级前先恢复窗口布局，再从系统托盘退出 Flow Launcher。
 3. 根据安装方式创建或打开插件目录。
    - 普通版使用 `%APPDATA%\FlowLauncher\Plugins\MonitorManager`。
