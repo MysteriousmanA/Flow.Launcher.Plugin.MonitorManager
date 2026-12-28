@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -120,12 +118,7 @@ internal sealed class MonitorPicker(MonitorInfo[] screens, bool move)
         };
         var handle = new WindowInteropHelper(window).EnsureHandle();
         HwndSource.FromHwnd(handle)!.AddHook(OnMessage);
-        window.Show();
-        // Win32 takes device pixels, WPF's Left/Top take DIPs. Position each HWND
-        // separately so negative coordinates and mixed scale factors work together.
-        if (!SetWindowPos(handle, -1, monitor.Workspace.X, monitor.Workspace.Y,
-            monitor.Width, monitor.Height, 0x0010 /* SWP_NOACTIVATE */))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        MonitorOverlay.Show(window, handle, monitor);
     }
 
     private nint OnMessage(nint hwnd, int msg, nint w, nint l, ref bool handled)
@@ -177,7 +170,4 @@ internal sealed class MonitorPicker(MonitorInfo[] screens, bool move)
         overlays.Clear();
         completion.TrySetResult(device);
     }
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int width, int height, uint flags);
 }

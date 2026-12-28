@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Flow.Launcher.Plugin.MonitorManager;
 using NUnit.Framework;
 
@@ -171,6 +172,46 @@ public class PetTests
         }
         finally { pet.Close(); }
     }
+
+    [Test, Explicit("Checks settled preview frames on each physical monitor")]
+    public void RealPreviewBounds()
+    {
+        var previous = SetThreadDpiAwarenessContext(-4);
+        var preview = new MonitorPreview();
+        try
+        {
+            var screens = new WindowsDesktop().Monitors();
+            preview.Show(screens.Select(m => new PreviewMark(m, "Preview")).ToArray(), 0);
+            // Pump the actual WPF layout, rendering and deferred DPI messages.
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+            foreach (var (window, screen) in preview.Overlays.Zip(screens))
+            {
+                var handle = new WindowInteropHelper(window).Handle;
+                Assert.That(GetWindowRect(handle, out var rect), Is.True);
+                var border = (Border)window.Content;
+                var start = border.PointToScreen(new Point());
+                var end = border.PointToScreen(new Point(border.ActualWidth, border.ActualHeight));
+                var expected = new NativeRect(screen.Workspace.X, screen.Workspace.Y,
+                    screen.Workspace.X + screen.Width, screen.Workspace.Y + screen.Height);
+                TestContext.Progress.WriteLine($"Display {screen.Number} DPI {GetDpiForWindow(handle)}: {rect}, border {start} to {end}");
+                Assert.That(rect, Is.EqualTo(expected));
+                Assert.That(start, Is.EqualTo(new Point(expected.Left, expected.Top)));
+                Assert.That(end, Is.EqualTo(new Point(expected.Right, expected.Bottom)));
+            }
+        }
+        finally
+        {
+            preview.Clear();
+            SetThreadDpiAwarenessContext(previous);
+        }
+    }
+
+    [DllImport("user32.dll")] private static extern nint SetThreadDpiAwarenessContext(nint context);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);
 
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct NativeRect(int Left, int Top, int Right, int Bottom);

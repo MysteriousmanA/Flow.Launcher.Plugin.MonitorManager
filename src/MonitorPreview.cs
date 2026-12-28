@@ -91,9 +91,7 @@ internal sealed class MonitorPreview
                 int flags = GetWindowLongW(handle, exStyle) | transparent | toolWindow | noActivate;
                 if (SetWindowLongW(handle, exStyle, flags) == 0 && Marshal.GetLastWin32Error() != 0)
                     throw new Win32Exception(Marshal.GetLastWin32Error());
-                window.Show();
-                if (!SetWindowPos(handle, -1, screen.Workspace.X, screen.Workspace.Y, screen.Width, screen.Height, 0x10))
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                MonitorOverlay.Show(window, handle, screen);
             }
         }
         catch
@@ -105,6 +103,31 @@ internal sealed class MonitorPreview
 
     [DllImport("user32.dll")] private static extern int GetWindowLongW(nint hwnd, int index);
     [DllImport("user32.dll", SetLastError = true)] private static extern int SetWindowLongW(nint hwnd, int index, int value);
+}
+
+internal static class MonitorOverlay
+{
+    internal static void Show(Window window, nint handle, MonitorInfo screen)
+    {
+        // Move the hidden 1x1 window first so WPF adopts the destination DPI
+        // before receiving the physical dimensions of the full-screen overlay.
+        int x = screen.Workspace.X, y = screen.Workspace.Y;
+        const uint noActivate = 0x10, noZOrder = 0x04;
+        if (!SetWindowPos(handle, 0, x, y, 1, 1, noActivate | noZOrder))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        // WPF may defer its suggested DPI rectangle until the first render.
+        // Reassert the physical bounds without raising the overlay or taking focus.
+        window.ContentRendered += (_, _) =>
+        {
+            if (window.IsVisible)
+                SetWindowPos(handle, 0, x, y, screen.Width, screen.Height, noActivate | noZOrder);
+        };
+        window.Show();
+        if (!SetWindowPos(handle, -1, x, y, screen.Width, screen.Height, noActivate))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(nint hwnd, nint after,
         int x, int y, int width, int height, uint flags);
 }

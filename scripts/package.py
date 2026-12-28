@@ -11,7 +11,7 @@ manifest = build / "plugin.json"
 meta = json.loads(manifest.read_bytes())
 version = meta["Version"]
 if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or sys.argv[1:] != ["v" + version]:
-    raise SystemExit("Pass a tag matching the plugin version, e.g. v0.5.4")
+    raise SystemExit("Pass a tag matching the plugin version, e.g. v0.5.5")
 
 dll = build / meta["ExecuteFileName"]
 deps = dll.with_suffix(".deps.json")
