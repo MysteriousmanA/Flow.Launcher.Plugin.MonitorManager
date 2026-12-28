@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Flow.Launcher.Plugin.MonitorManager;
 
-public sealed class Main : IPlugin, IDisposable
+public sealed partial class Main : IPlugin, ISettingProvider, IDisposable
 {
     private readonly IDesktop windows;
     private readonly Desktop desktop;
@@ -25,10 +25,18 @@ public sealed class Main : IPlugin, IDisposable
     public void Init(PluginInitContext context)
     {
         api = context.API;
-        if (windows is WindowsDesktop native) native.TrackForeground();
+        if (windows is WindowsDesktop native)
+        {
+            native.TrackForeground();
+            InitPet();
+        }
     }
 
-    public void Dispose() => (windows as IDisposable)?.Dispose();
+    public void Dispose()
+    {
+        DisposePet();
+        (windows as IDisposable)?.Dispose();
+    }
 
     internal static string Text(string zh, string en) =>
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? zh : en;
@@ -191,47 +199,49 @@ public sealed class Main : IPlugin, IDisposable
         RecordKey = completion,
         AddSelectedCount = false,
         Score = score,
-        AsyncAction = async _ =>
-        {
-            try
-            {
-                var target = device;
-                if (pick)
-                {
-                    var screens = windows.Monitors();
-                    if (screens.Length == 0) return false;
-                    target = await choose(screens, command == Command.Move);
-                    if (target == null) return true;
-                    if (!MonitorLayout.Unchanged(screens, windows.Monitors()))
-                    {
-                        api?.ShowMsgError(Text("显示器布局已变化，请重新选择", "Monitor layout changed. Please select again."));
-                        return false;
-                    }
-                }
-                var result = await Task.Run(() => desktop.Execute(command, target, source, active));
-                if (result.Missing)
-                    api?.ShowMsgError(Text("屏幕已断开，请重新搜索", "Monitor disconnected. Search again."));
-                else if (command == Command.Undo && result.Failed > 0)
-                    api?.ShowMsgError(Text($"仍有 {result.Failed} 个窗口待还原", $"{result.Failed} window(s) still pending"),
-                        Text("请确认原屏幕已连接、窗口未最小化，再重试", "Reconnect the original monitor and unminimize the windows, then retry."));
-                else if (result.Failed > 0)
-                    api?.ShowMsgError(Text($"有 {result.Failed} 个窗口未能切换", $"Could not switch {result.Failed} window(s)"));
-                else if (command == Command.Send && result.Changed == 0)
-                    api?.ShowMsg(Text("没有可移动的活动窗口，或窗口已在目标屏幕", "No eligible active window, or already on that monitor"));
-                else if (result.Changed == 0)
-                    api?.ShowMsg(Text("没有需要切换的窗口", "No eligible windows"));
-                else if (command is Command.Move or Command.Send or Command.Swap or Command.Rescue)
-                    api?.ShowMsg(Text($"已移动 {result.Changed} 个窗口", $"Moved {result.Changed} window(s)"));
-                else if (command == Command.Undo)
-                    api?.ShowMsg(Text($"已还原 {result.Changed} 个窗口", $"Restored {result.Changed} window(s)"));
-                return !result.Missing;
-            }
-            catch (Exception e)
-            {
-                api?.LogError(nameof(Main), e.ToString());
-                api?.ShowMsgError(Text("未能切换桌面", "Could not switch the desktop"));
-                return false;
-            }
-        }
+        AsyncAction = _ => new ValueTask<bool>(RunAsync(command, device, source, active, pick))
     };
+
+    private async Task<bool> RunAsync(Command command, string? device, string? source, WindowId? active, bool pick = false)
+    {
+        try
+        {
+            var target = device;
+            if (pick)
+            {
+                var screens = windows.Monitors();
+                if (screens.Length == 0) return false;
+                target = await choose(screens, command == Command.Move);
+                if (target == null) return true;
+                if (!MonitorLayout.Unchanged(screens, windows.Monitors()))
+                {
+                    api?.ShowMsgError(Text("显示器布局已变化，请重新选择", "Monitor layout changed. Please select again."));
+                    return false;
+                }
+            }
+            var result = await Task.Run(() => desktop.Execute(command, target, source, active));
+            if (result.Missing)
+                api?.ShowMsgError(Text("屏幕已断开，请重新搜索", "Monitor disconnected. Search again."));
+            else if (command == Command.Undo && result.Failed > 0)
+                api?.ShowMsgError(Text($"仍有 {result.Failed} 个窗口待还原", $"{result.Failed} window(s) still pending"),
+                    Text("请确认原屏幕已连接、窗口未最小化，再重试", "Reconnect the original monitor and unminimize the windows, then retry."));
+            else if (result.Failed > 0)
+                api?.ShowMsgError(Text($"有 {result.Failed} 个窗口未能切换", $"Could not switch {result.Failed} window(s)"));
+            else if (command == Command.Send && result.Changed == 0)
+                api?.ShowMsg(Text("没有可移动的活动窗口，或窗口已在目标屏幕", "No eligible active window, or already on that monitor"));
+            else if (result.Changed == 0)
+                api?.ShowMsg(Text("没有需要切换的窗口", "No eligible windows"));
+            else if (command is Command.Move or Command.Send or Command.Swap or Command.Rescue)
+                api?.ShowMsg(Text($"已移动 {result.Changed} 个窗口", $"Moved {result.Changed} window(s)"));
+            else if (command == Command.Undo)
+                api?.ShowMsg(Text($"已还原 {result.Changed} 个窗口", $"Restored {result.Changed} window(s)"));
+            return !result.Missing;
+        }
+        catch (Exception e)
+        {
+            api?.LogError(nameof(Main), e.ToString());
+            api?.ShowMsgError(Text("未能切换桌面", "Could not switch the desktop"));
+            return false;
+        }
+    }
 }

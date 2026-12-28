@@ -11,7 +11,7 @@ namespace MonitorManager.Tests;
 
 public class DesktopTests
 {
-    private sealed class MockDesktop : IDesktop
+    internal sealed class MockDesktop : IDesktop
     {
         public MonitorInfo[] Screens = [new("A", 1, 1920, 1080, true, false),
             new("B", 2, 2560, 1440, false, true), new("C", 3, 1920, 1080, false, false)];

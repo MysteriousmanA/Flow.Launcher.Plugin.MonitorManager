@@ -11,6 +11,15 @@ Manage windows across physical monitors with [Flow Launcher](https://github.com/
 
 *The picker on monitor 1 targets monitor 2 in this simulated three-screen layout.*
 
+## Pixel cat menu (v0.5.0)
+
+Build v0.5.0 from source to use the cat. The v0.3.1 download above does not include it. The cat starts with Flow in the lower-right corner of the primary monitor.
+
+- Click the cat to open the radial menu. Click again or leave it idle for 10 seconds to close it. Drag between monitors to save a new position.
+- **Send** moves the window active before opening the menu. **Transfer** asks for a source, then a destination. **Swap** asks for confirmation with two monitors or lets you choose a pair with more displays.
+- **Toggle** hides or restores one monitor and offers **Hide all**. **Gather**, **Restore**, **Rescue** and **Undo** share the same behavior and history as the commands below. Rescue cannot be undone.
+- Right-click to hide or reset the cat. To bring it back, enable **Show pixel cat shortcut menu** in Flow's Monitor Manager plugin settings.
+
 ## Commands
 
 Open Flow Launcher, type a command and press Enter on the desired result. Type `window` for the menu. Use `window hide` or `window move` to check monitor numbers. The plugin uses the number in each Windows display device name (for example, `DISPLAY2`), which can differ from the labels in Display Settings.
