@@ -19,6 +19,7 @@ namespace Flow.Launcher.Plugin.MonitorManager;
 
 internal sealed class PetWindow : Window
 {
+    internal MonitorPreview Preview { get; } = new();
     private readonly PetSettings settings;
     private readonly IDesktop windows;
     private readonly Func<string, bool> hidden;
@@ -116,6 +117,7 @@ internal sealed class PetWindow : Window
         };
         Closed += (_, _) =>
         {
+            Preview.Clear();
             SystemEvents.DisplaySettingsChanged -= DisplayChanged;
             blink.Stop();
             idle.Stop();
@@ -167,6 +169,7 @@ internal sealed class PetWindow : Window
 
     private void Collapse()
     {
+        Preview.Clear();
         expanded = false;
         idle.Stop();
         // Keep the cat in the tree during a captured drag.
@@ -194,6 +197,7 @@ internal sealed class PetWindow : Window
 
     private void Ring(string label)
     {
+        Preview.Clear();
         expanded = true;
         RestartIdle();
         canvas.Children.Clear();
@@ -214,7 +218,7 @@ internal sealed class PetWindow : Window
         internal void Invoke() => click();
     }
 
-    private void Chip(int slot, string icon, string text, Action click)
+    private void Chip(int slot, string icon, string text, Action click, PreviewMark[]? marks = null)
     {
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         panel.Children.Add(new TextBlock { Text = icon, FontFamily = new FontFamily("Segoe MDL2 Assets"),
@@ -223,8 +227,27 @@ internal sealed class PetWindow : Window
             Margin = new Thickness(0, 4, 0, 0), TextAlignment = TextAlignment.Center });
         var tile = new TileButton(click) { Width = 80, Height = 60, Background = Tile, CornerRadius = new CornerRadius(21),
             Child = panel, Cursor = Cursors.Hand };
-        tile.MouseEnter += (_, _) => tile.Background = Hover;
-        tile.MouseLeave += (_, _) => tile.Background = Tile;
+        tile.MouseEnter += (_, _) =>
+        {
+            tile.Background = Hover;
+            if (marks == null || !expanded || !canvas.Children.Contains(tile)) return;
+            if (!MonitorLayout.Unchanged(screens, windows.Monitors()))
+            {
+                Collapse();
+                return;
+            }
+            try { Preview.Show(marks, CursorPoint.Position.Y); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError(ex.ToString());
+                Collapse();
+            }
+        };
+        tile.MouseLeave += (_, _) =>
+        {
+            tile.Background = Tile;
+            if (marks != null && canvas.Children.Contains(tile)) Preview.Clear();
+        };
         tile.MouseLeftButtonDown += (_, e) => { e.Handled = true; tile.CaptureMouse(); };
         tile.MouseLeftButtonUp += (_, e) =>
         {
@@ -278,14 +301,15 @@ internal sealed class PetWindow : Window
         int i = 0;
         foreach (var monitor in list.Skip(page * slots.Length).Take(slots.Length))
         {
+            bool restore = cmd == Command.Toggle && hidden(monitor.Device);
             string label = cmd == Command.Toggle
-                ? hidden(monitor.Device) ? Text("恢复", "Restore") : Text("收起", "Hide")
+                ? restore ? Text("恢复", "Restore") : Text("收起", "Hide")
                 : cmd == Command.Swap && !first ? Text("交换", "Swap") : Text("屏幕", "Screen");
             Chip(slots[i++], "\uE7F4", $"{label} {monitor.Number}", () =>
             {
                 if (first) Choose(cmd, monitor, transfer);
                 else Run(cmd, monitor.Device, from?.Device);
-            });
+            }, MonitorPreview.Plan(cmd, monitor, from, first, restore));
         }
         if (cmd == Command.Toggle)
             Chip(5, "\uE8A9", Text("全部收起", "Hide all"), () => Run(Command.All));

@@ -2,6 +2,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using Flow.Launcher.Plugin.MonitorManager;
@@ -51,6 +53,25 @@ public class PetTests
         finally { pet.Close(); }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void PreviewDistinguishesSourceAndTarget(bool swap)
+    {
+        var screens = new DesktopTests.MockDesktop().Screens;
+        var cmd = swap ? Command.Swap : Command.Move;
+        var first = MonitorPreview.Plan(cmd, screens[1], null, true, false).Single();
+        Assert.That(first.Source, Is.True);
+        Assert.That(first.Monitor.Number, Is.EqualTo(2));
+        var pair = MonitorPreview.Plan(cmd, screens[0], screens[1], false, false);
+        Assert.That(pair.Select(m => m.Monitor.Number), Is.EqualTo(new[] { 2, 1 }));
+        Assert.That(pair.Select(m => m.Source), Is.EqualTo(new[] { true, false }));
+        Assert.That(pair[0].Role, Does.Contain("1"));
+        Assert.That(pair[1].Role, Does.Contain("2"));
+    }
+
+    private static void Hover(Border tile, RoutedEvent evt) =>
+        tile.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = evt });
+
     [Test, Explicit("Opens a non-activating WPF pet in an interactive session")]
     public void RealPetWindow()
     {
@@ -60,16 +81,47 @@ public class PetTests
         var previous = GetForegroundWindow();
         try
         {
+            mock.Screens = new WindowsDesktop().Monitors();
             pet.Show();
             pet.OpenMenu();
             pet.UpdateLayout();
             Assert.That(GetForegroundWindow(), Is.EqualTo(previous));
             Assert.That(GetWindowLongW(new WindowInteropHelper(pet).Handle, -20) & 0x08000000, Is.Not.Zero);
             Assert.That(Tiles(pet).All(t => t.ActualWidth > 0 && t.ActualHeight > 0), Is.True);
+            Tiles(pet)[0].Invoke();
+            var button = Tiles(pet)[1];
+            Hover(button, Mouse.MouseEnterEvent);
+            var overlay = pet.Preview.Overlays.Single();
+            var handle = new WindowInteropHelper(overlay).Handle;
+            Assert.That(GetWindowLongW(handle, -20) & 0x08000020, Is.EqualTo(0x08000020));
+            Assert.That(GetForegroundWindow(), Is.EqualTo(previous));
+            Hover(button, Mouse.MouseLeaveEvent);
+            Assert.That(overlay.IsVisible, Is.False);
+            Assert.That(pet.Preview.Overlays, Is.Empty);
+            if (mock.Screens.Length >= 2)
+            {
+                Tiles(pet)[0].Invoke();
+                Tiles(pet)[4].Invoke();
+                Tiles(pet)[1].Invoke();
+                Hover(Tiles(pet)[1], Mouse.MouseEnterEvent);
+                Assert.That(pet.Preview.Overlays, Has.Count.EqualTo(2));
+                foreach (var window in pet.Preview.Overlays)
+                {
+                    var screen = mock.Screens.Single(s => window.Title.EndsWith(" " + s.Number));
+                    Assert.That(GetWindowRect(new WindowInteropHelper(window).Handle, out var rect), Is.True);
+                    Assert.That(rect, Is.EqualTo(new NativeRect(screen.Workspace.Left, screen.Workspace.Top,
+                        screen.Workspace.Left + screen.Width, screen.Workspace.Top + screen.Height)));
+                }
+                Tiles(pet)[0].Invoke();
+                Assert.That(pet.Preview.Overlays, Is.Empty);
+            }
         }
         finally { pet.Close(); }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct NativeRect(int Left, int Top, int Right, int Bottom);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint hwnd, out NativeRect rect);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern int GetWindowLongW(nint hwnd, int index);
 }
