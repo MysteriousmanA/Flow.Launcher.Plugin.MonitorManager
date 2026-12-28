@@ -165,6 +165,7 @@ internal sealed class PetWindow : Window
     {
         Preview.Clear();
         expanded = false;
+        ToolTipService.SetIsEnabled(cat, true);
         idle.Stop();
         // Keep the cat in the tree during a captured drag.
         for (int i = canvas.Children.Count - 1; i >= 0; i--)
@@ -193,9 +194,10 @@ internal sealed class PetWindow : Window
     {
         Preview.Clear();
         expanded = true;
+        ToolTipService.SetIsEnabled(cat, false);
         RestartIdle();
         canvas.Children.Clear();
-        var disk = new Ellipse { Width = 320, Height = 320, Fill = Night, Stroke = Tile, StrokeThickness = 2 };
+        var disk = new Ellipse { Width = 338, Height = 338, Fill = Night, Stroke = Tile, StrokeThickness = 2 };
         disk.MouseLeftButtonUp += (_, _) => Collapse();
         Add(disk);
         Add(cat);
@@ -212,7 +214,7 @@ internal sealed class PetWindow : Window
         internal void Invoke() => click();
     }
 
-    private void Chip(int slot, string icon, string text, Action click, PreviewMark[]? marks = null)
+    private void Chip(string icon, string text, Action click, PreviewMark[]? marks = null)
     {
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         panel.Children.Add(new TextBlock { Text = icon, FontFamily = new FontFamily("Segoe MDL2 Assets"),
@@ -251,25 +253,38 @@ internal sealed class PetWindow : Window
             e.Handled = true;
             if (new Rect(tile.RenderSize).Contains(point)) tile.Invoke();
         };
-        double angle = slot * Math.PI / 4;
-        Add(tile, Center + 124 * Math.Sin(angle), Center - 120 * Math.Cos(angle));
+        canvas.Children.Add(tile);
+    }
+
+    private void ArrangeChips(double startAngle = 0)
+    {
+        var tiles = canvas.Children.OfType<TileButton>().ToArray();
+        const double radius = 120;
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            double angle = startAngle + Math.Tau * i / tiles.Length;
+            var tile = tiles[i];
+            Canvas.SetLeft(tile, Center + radius * Math.Sin(angle) - tile.Width / 2);
+            Canvas.SetTop(tile, Center - radius * Math.Cos(angle) - tile.Height / 2);
+        }
     }
 
     internal void OpenSettings()
     {
         Ring(Text("设置", "Settings"));
-        Chip(2, "\uEA18", Text("保护名单", "Protection"), () =>
-        {
-            Collapse();
-            ManageProtection?.Invoke();
-        });
-        Chip(0, "\uE80F", Text("重置位置", "Reset"), () =>
+        Chip("\uE80F", Text("重置位置", "Reset"), () =>
         {
             settings.X = settings.Y = null;
             Home();
             save();
         });
-        Chip(4, "\uED1A", Text("隐藏桌宠", "Hide cat"), disable);
+        Chip("\uEA18", Text("保护名单", "Protection"), () =>
+        {
+            Collapse();
+            ManageProtection?.Invoke();
+        });
+        Chip("\uED1A", Text("隐藏桌宠", "Hide cat"), disable);
+        ArrangeChips();
     }
 
     internal void OpenMenu()
@@ -282,14 +297,15 @@ internal sealed class PetWindow : Window
     private void Menu()
     {
         Ring(Text("点击收起", "Click to close"));
-        Chip(0, "\uE7F4", Text("收起/恢复", "Toggle"), () => Choose(Command.Toggle));
-        Chip(1, "\uE8B0", Text("单窗移动", "Send"), () => Choose(Command.Send));
-        Chip(2, "\uE8AB", Text("两屏交换", "Swap"), () => Choose(Command.Swap));
-        Chip(3, "\uE896", Text("集中窗口", "Gather"), () => Choose(Command.Move));
-        Chip(4, "\uE7C4", Text("指定来源", "Transfer"), () => Choose(Command.Move, transfer: true));
-        Chip(5, "\uE721", Text("找回窗口", "Rescue"), () => Run(Command.Rescue));
-        Chip(6, "\uE8A7", Text("全部恢复", "Restore"), () => Run(Command.Restore));
-        Chip(7, "\uE7A7", Text("撤销移动", "Undo"), () => Run(Command.Undo));
+        Chip("\uE7F4", Text("收起/恢复", "Toggle"), () => Choose(Command.Toggle));
+        Chip("\uE8B0", Text("单窗移动", "Send"), () => Choose(Command.Send));
+        Chip("\uE8AB", Text("两屏交换", "Swap"), () => Choose(Command.Swap));
+        Chip("\uE896", Text("集中窗口", "Gather"), () => Choose(Command.Move));
+        Chip("\uE7C4", Text("指定来源", "Transfer"), () => Choose(Command.Move, transfer: true));
+        Chip("\uE721", Text("找回窗口", "Rescue"), () => Run(Command.Rescue));
+        Chip("\uE8A7", Text("全部恢复", "Restore"), () => Run(Command.Restore));
+        Chip("\uE7A7", Text("撤销移动", "Undo"), () => Run(Command.Undo));
+        ArrangeChips();
     }
 
     private void Choose(Command cmd, MonitorInfo? from = null, bool transfer = false, int page = 0)
@@ -306,27 +322,31 @@ internal sealed class PetWindow : Window
             from != null ? $"{from.Number} {(cmd == Command.Swap ? "↔" : "→")} ?" :
             cmd == Command.Toggle ? Text("选择屏幕", "Monitor") : Text("移到哪一屏", "Destination");
         Ring((first && list.Length < 2) || list.Length == 0 ? Text("需要更多屏幕", "Need displays") : prompt);
-        Chip(4, "\uE72B", Text("返回", "Back"), Menu);
-        if (first && list.Length < 2) return;
-        int[] slots = [0, 2, 6, 1, 7];
-        int i = 0;
-        foreach (var monitor in list.Skip(page * slots.Length).Take(slots.Length))
+        Chip("\uE72B", Text("返回", "Back"), Menu);
+        if (first && list.Length < 2)
+        {
+            ArrangeChips(Math.PI);
+            return;
+        }
+        const int pageSize = 5;
+        foreach (var monitor in list.Skip(page * pageSize).Take(pageSize))
         {
             bool restore = cmd == Command.Toggle && hidden(monitor.Device);
             string label = cmd == Command.Toggle
                 ? restore ? Text("恢复", "Restore") : Text("收起", "Hide")
                 : cmd == Command.Swap && !first ? Text("交换", "Swap") : Text("屏幕", "Screen");
-            Chip(slots[i++], "\uE7F4", $"{label} {monitor.Number}", () =>
+            Chip("\uE7F4", $"{label} {monitor.Number}", () =>
             {
                 if (first) Choose(cmd, monitor, transfer);
                 else Run(cmd, monitor.Device, from?.Device);
             }, MonitorPreview.Plan(cmd, monitor, from, first, restore));
         }
         if (cmd == Command.Toggle)
-            Chip(5, "\uE8A9", Text("全部收起", "Hide all"), () => Run(Command.All));
-        if (list.Length > slots.Length)
-            Chip(3, "\uE72A", Text("下一页", "Next"), () =>
-                Choose(cmd, from, transfer, (page + 1) * slots.Length >= list.Length ? 0 : page + 1));
+            Chip("\uE8A9", Text("全部收起", "Hide all"), () => Run(Command.All));
+        if (list.Length > pageSize)
+            Chip("\uE72A", Text("下一页", "Next"), () =>
+                Choose(cmd, from, transfer, (page + 1) * pageSize >= list.Length ? 0 : page + 1));
+        ArrangeChips(Math.PI); // Keep Back at six o’clock on every page.
     }
 
     private async void Run(Command cmd, string? target = null, string? source = null)

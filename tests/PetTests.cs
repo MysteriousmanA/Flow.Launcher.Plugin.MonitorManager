@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -16,6 +17,58 @@ public class PetTests
 {
     private static PetWindow.TileButton[] Tiles(PetWindow pet) =>
         ((Canvas)pet.Content).Children.OfType<PetWindow.TileButton>().ToArray();
+
+    [Test]
+    public void EveryMenuDividesTheCircleByItsVisibleButtonCount()
+    {
+        var mock = new DesktopTests.MockDesktop();
+        var pet = new PetWindow(new(), mock, _ => false, (_, _, _, _) => Task.FromResult(true),
+            () => { }, () => { });
+        void Check(int count, double start = 0)
+        {
+            var buttons = Tiles(pet);
+            Assert.That(buttons.Length, Is.EqualTo(count));
+            for (int i = 0; i < count; i++)
+            {
+                var button = buttons[i];
+                double x = Canvas.GetLeft(button) + button.Width / 2 - pet.Width / 2;
+                double y = Canvas.GetTop(button) + button.Height / 2 - pet.Height / 2;
+                Assert.That(Math.Sqrt(x * x + y * y), Is.EqualTo(120).Within(0.001));
+                var angle = Math.Atan2(x, -y) * 180 / Math.PI;
+                Assert.That(Math.IEEERemainder(angle - start - i * 360.0 / count, 360),
+                    Is.EqualTo(0).Within(0.001));
+            }
+        }
+        try
+        {
+            pet.OpenSettings();
+            Check(3);
+            for (int n = 1; n <= 6; n++)
+            {
+                mock.Screens = Enumerable.Range(1, n).Select(i =>
+                    new MonitorInfo($"D{i}", i, 1920, 1080, i == 1, false)).ToArray();
+                pet.OpenMenu();
+                Check(8);
+                Tiles(pet)[1].Invoke();
+                Check(n + 1, 180);
+                pet.OpenMenu();
+                Tiles(pet)[0].Invoke();
+                Check(n + 2, 180);
+                if (n == 6)
+                {
+                    Tiles(pet).Last().Invoke();
+                    Check(4, 180);
+                }
+                if (n == 1)
+                {
+                    pet.OpenMenu();
+                    Tiles(pet)[2].Invoke();
+                    Check(1, 180);
+                }
+            }
+        }
+        finally { pet.Close(); }
+    }
 
     [TestCase(1, "BBCB")] // Send the active window from A to B.
     [TestCase(2, "BACA")]

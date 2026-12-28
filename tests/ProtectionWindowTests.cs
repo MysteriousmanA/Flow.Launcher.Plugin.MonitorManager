@@ -35,7 +35,7 @@ public class ProtectionWindowTests
         {
             pet.OpenSettings();
             var canvas = (Canvas)pet.Content;
-            canvas.Children.OfType<PetWindow.TileButton>().First().Invoke();
+            canvas.Children.OfType<PetWindow.TileButton>().ElementAt(1).Invoke();
             Assert.That(called, Is.True);
             Assert.That(canvas.Children.OfType<PetWindow.TileButton>(), Is.Empty);
         }
