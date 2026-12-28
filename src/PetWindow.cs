@@ -312,6 +312,27 @@ internal sealed class PetWindow : Window
         Ring(Text("点击收起", "Click to close"));
         foreach (var item in PetShortcut.Resolve(settings.LeftMenu))
         {
+            if (item.Target != null)
+            {
+                var target = item.Target.Find(screens);
+                var source = item.Source?.Find(screens);
+                if (target == null || item.Source != null && source == null)
+                {
+                    var missing = target == null ? item.Target : item.Source!;
+                    Chip(item.Icon, Text($"屏 {missing.Number} 离线", $"{missing.Number} offline"), Collapse);
+                    continue;
+                }
+                bool restore = item.Command == Command.Toggle && hidden(target.Device);
+                var label = item.Command == Command.Toggle
+                    ? (restore ? Text("恢复", "Restore") : Text("收起", "Hide")) + $" {target.Number}"
+                    : item.Label;
+                Chip(item.Icon, label, () =>
+                {
+                    if (!MonitorLayout.Unchanged(screens, windows.Monitors())) { Collapse(); return; }
+                    Run(item.Command, target.Device, source?.Device);
+                }, MonitorPreview.Plan(item.Command, target, source, false, restore));
+                continue;
+            }
             Chip(item.Icon, item.Label, () =>
             {
                 if (item.Command is Command.Toggle or Command.Send or Command.Move or Command.Swap)

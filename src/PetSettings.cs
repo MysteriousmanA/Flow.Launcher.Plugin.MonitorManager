@@ -83,7 +83,7 @@ public sealed partial class Main
             }
             petSettings.LeftMenu = previous;
             return false;
-        }) { Owner = pet };
+        }, windows.Monitors()) { Owner = pet };
         layoutWindow.Closed += (_, _) => layoutWindow = null;
         layoutWindow.Show();
     }

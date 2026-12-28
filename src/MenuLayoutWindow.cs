@@ -12,6 +12,9 @@ namespace Flow.Launcher.Plugin.MonitorManager;
 internal sealed class MenuLayoutWindow : Window
 {
     private readonly List<PetShortcut> order;
+    private readonly PetShortcut[] available;
+    private readonly MonitorInfo[] monitors;
+    private readonly MonitorPreview highlight = new();
     private readonly HashSet<PetShortcut> selected;
     private readonly StackPanel rows = new();
     private readonly Canvas preview = new() { Width = 360, Height = 360, IsHitTestVisible = false };
@@ -19,10 +22,14 @@ internal sealed class MenuLayoutWindow : Window
     private readonly Button apply = MakeButton(Text("保存", "Save"));
     private readonly Brush Mint = new SolidColorBrush(Color.FromRgb(119, 240, 210));
 
-    internal MenuLayoutWindow(string[]? saved, Func<string[], bool> save)
+    internal MenuLayoutWindow(string[]? saved, Func<string[], bool> save, MonitorInfo[]? screens = null)
     {
         var initial = PetShortcut.Resolve(saved);
-        order = initial.Union(PetShortcut.All).ToList();
+        monitors = screens ?? [];
+        available = PetShortcut.Available(monitors).ToArray();
+        order = initial.Union(available).ToList();
+        Closed += (_, _) => highlight.Clear();
+        Deactivated += (_, _) => highlight.Clear();
         selected = initial.ToHashSet();
         Title = Text("自定义左键菜单", "Customize left-click menu");
         Style = null;
@@ -45,8 +52,8 @@ internal sealed class MenuLayoutWindow : Window
         root.Children.Add(title);
         var hint = new TextBlock
         {
-            Text = Text("勾选常用功能，用上下箭头调整顺序。第一项在正上方，之后顺时针排列。",
-                "Select shortcuts and use the arrows to reorder them clockwise from the top."),
+            Text = Text("勾选 1～8 项，用箭头调整顺时针顺序。带编号的按钮可直接操作指定屏幕，悬停预览目标。",
+                "Select 1–8 shortcuts and reorder clockwise. Numbered shortcuts act directly. Hover to preview."),
             Foreground = Brushes.LightGray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14)
         };
         DockPanel.SetDock(hint, Dock.Top);
@@ -76,15 +83,16 @@ internal sealed class MenuLayoutWindow : Window
         reset.Click += (_, _) =>
         {
             order.Clear();
-            order.AddRange(PetShortcut.All);
-            selected.UnionWith(order);
+            order.AddRange(available);
+            selected.Clear();
+            selected.UnionWith(PetShortcut.All);
             RefreshRows();
         };
         cancel.Click += (_, _) => Close();
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         apply.Click += (_, _) =>
         {
-            if (selected.Count == 0) return;
+            if (selected.Count is 0 or > PetShortcut.Limit) return;
             if (save(order.Where(selected.Contains).Select(item => item.Id).ToArray())) Close();
             else status.Text = Text("保存失败，请重试", "Save failed, retry");
         };
@@ -98,6 +106,7 @@ internal sealed class MenuLayoutWindow : Window
 
     private void RefreshRows()
     {
+        highlight.Clear();
         rows.Children.Clear();
         foreach (var item in order)
         {
@@ -119,10 +128,31 @@ internal sealed class MenuLayoutWindow : Window
                 DockPanel.SetDock(arrow, Dock.Right);
                 row.Children.Add(arrow);
             }
+            var target = item.Target?.Find(monitors);
+            var source = item.Source?.Find(monitors);
+            bool offline = item.Target != null && target == null || item.Source != null && source == null;
+            if (target != null && !offline)
+            {
+                row.MouseEnter += (_, _) =>
+                {
+                    if (!IsActive || !MonitorLayout.Unchanged(monitors, new WindowsDesktop().Monitors())) return;
+                    try
+                    {
+                        highlight.Show(MonitorPreview.Plan(item.Command, target, source, false, false),
+                            System.Windows.Forms.Cursor.Position.Y);
+                    }
+                    catch (Exception ex) { System.Diagnostics.Trace.TraceError(ex.ToString()); }
+                };
+                row.MouseLeave += (_, _) => highlight.Clear();
+            }
             var box = new CheckBox
             {
                 IsChecked = selected.Contains(item), VerticalAlignment = VerticalAlignment.Center,
-                Content = new TextBlock { Text = item.Label, Foreground = Brushes.White, FontSize = 14 }
+                Content = new TextBlock
+                {
+                    Text = item.Label + (offline ? Text(" (离线)", " (offline)") : ""),
+                    Foreground = offline ? Brushes.Orange : item.Target != null ? Mint : Brushes.White, FontSize = 14
+                }
             };
             box.Click += (_, _) =>
             {
@@ -138,10 +168,11 @@ internal sealed class MenuLayoutWindow : Window
 
     private void RefreshPreview()
     {
-        apply.IsEnabled = selected.Count != 0;
-        status.Foreground = selected.Count == 0 ? Brushes.Orange : Mint;
+        apply.IsEnabled = selected.Count is > 0 and <= PetShortcut.Limit;
+        status.Foreground = apply.IsEnabled ? Mint : Brushes.Orange;
         status.Text = selected.Count == 0 ? Text("请至少选择一项", "Select at least one") :
-            Text($"已选 {selected.Count} 项", $"{selected.Count} selected");
+            selected.Count > PetShortcut.Limit ? Text($"请取消 {selected.Count - PetShortcut.Limit} 项", $"Remove {selected.Count - PetShortcut.Limit}") :
+            Text($"已选 {selected.Count} / {PetShortcut.Limit} 项", $"{selected.Count} / {PetShortcut.Limit} selected");
         preview.Children.Clear();
         var disk = new Border
         {
@@ -160,7 +191,7 @@ internal sealed class MenuLayoutWindow : Window
         Canvas.SetLeft(disk, 11);
         Canvas.SetTop(disk, 11);
         preview.Children.Add(disk);
-        foreach (var item in order.Where(selected.Contains))
+        foreach (var item in order.Where(selected.Contains).Take(PetShortcut.Limit))
             preview.Children.Add(PetWindow.MakeTile(item.Icon, item.Label, () => { }));
         PetWindow.ArrangeRing(preview);
     }
