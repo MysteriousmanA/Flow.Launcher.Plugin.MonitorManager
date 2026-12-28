@@ -61,6 +61,15 @@ Flow Launcher 可以把 `wh2` 展开为 `window hide 2`。安装插件后，你�
 | `wm` | `window move` | 选择将窗口集中到哪块屏幕。 |
 | `wm1` | `window move 1` | 将窗口集中到 1 号屏。 |
 | `wm2` | `window move 2` | 将窗口集中到 2 号屏。 |
+| `ws` | `window send` | 选择上一个活动窗口的目标屏幕 |
+| `ws1` | `window send 1` | 将上一个活动窗口移到 1 号屏 |
+| `ws2` | `window send 2` | 将上一个活动窗口移到 2 号屏 |
+| `wx` | `window swap` | 选择要交换窗口的两块屏幕 |
+| `wx12` | `window swap 1 2` | 交换 1、2 号屏的窗口 |
+| `wx21` | `window swap 2 1` | 与 wx12 相同，交换两屏窗口 |
+| `wm12` | `window move 1 2` | 只将 1 号屏的窗口移到 2 号屏 |
+| `wm21` | `window move 2 1` | 只将 2 号屏的窗口移到 1 号屏 |
+| `wres` | `window rescue` | 将完全在屏幕外的窗口找回主屏 |
 | `wr` | `window restore` | 恢复插件在所有屏幕上收起的窗口。 |
 | `wu` | `window undo` | 撤销窗口移动，恢复原布局。 |
 

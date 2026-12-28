@@ -61,6 +61,15 @@ Flow Launcher can expand `wh2` to `window hide 2`. After installing the plugin, 
 | `wm` | `window move` | Choose where to gather windows. |
 | `wm1` | `window move 1` | Gather windows on monitor 1. |
 | `wm2` | `window move 2` | Gather windows on monitor 2. |
+| `ws` | `window send` | Choose a destination for the previous active window |
+| `ws1` | `window send 1` | Send the previous active window to monitor 1 |
+| `ws2` | `window send 2` | Send the previous active window to monitor 2 |
+| `wx` | `window swap` | Choose two monitors to swap |
+| `wx12` | `window swap 1 2` | Swap windows on monitors 1 and 2 |
+| `wx21` | `window swap 2 1` | Swap the same pair as wx12 |
+| `wm12` | `window move 1 2` | Move windows only from monitor 1 to monitor 2 |
+| `wm21` | `window move 2 1` | Move windows only from monitor 2 to monitor 1 |
+| `wres` | `window rescue` | Recover fully off-screen windows on the primary monitor |
 | `wr` | `window restore` | Restore windows minimized by the plugin. |
 | `wu` | `window undo` | Undo window moves and restore the layout. |
 
