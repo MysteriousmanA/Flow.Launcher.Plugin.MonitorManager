@@ -1,11 +1,15 @@
 # Monitor Manager 多屏窗口管理
 
-[下载 v0.3.0 安装包](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [English](README.md) · [安装](#安装) · [命令](#命令) · [配置缩写](#配置查询缩写) · [测试](#测试)
+[下载 v0.3.1 安装包](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip) · [English](README.md) · [安装](#安装) · [命令](#命令) · [配置缩写](#配置查询缩写) · [测试](#测试)
 
 这是一个适用于 Windows 多显示器环境的 [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) 插件。输入 `window hide` 或 `window move`，就能用鼠标、键盘或[屏幕布局图](#选择目标屏幕)选择显示器。
 
 - **只看一块屏幕的桌面。** 1 号屏玩游戏，2 号屏开着浏览器，3 号屏写代码。执行 `window hide 2` 收起浏览器，再执行一次就能恢复。1、3 号屏上的窗口留在原位。
 - **远控软件只能看到一块屏幕。** 如果远端只能看到 2 号屏，执行 `window move 2` 把其他屏幕上符合条件的窗口移过来。用 Alt+Tab 切换重叠的窗口，断开远控前执行 `window undo` 恢复原布局。
+
+<img src="docs/picker-zh.png" width="560" alt="在 1 号屏上通过布局图选择 2 号主屏作为窗口集中目标，右侧为竖屏">
+
+*上图使用模拟的三屏布局，在 1 号屏上选择 2 号屏作为集中目标。*
 
 ## 命令
 
@@ -56,17 +60,22 @@ Flow Launcher 可以把 `wh2` 展开为 `window hide 2`。安装插件后，你�
 
 捷径按完整输入匹配。先输入 `window hide` 核对屏幕编号，再为需要的每个编号单独添加捷径。例如，想把窗口集中到 3 号屏，可添加 `wm3` → `window move 3`。
 
+如果同时安装了 [Window Manager](https://github.com/Jack251970/Flow.Launcher.Plugin.WindowManager)，它的默认关键词也是 `wm`。可以改用 `wmg` 展开为 `window move`，避免覆盖它的入口。
+
 ## 安装
 
-1. 下载 [MonitorManager-0.3.0.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip)。安装插件无需编译源码。
+需要 Windows 和 Flow Launcher 2.1.4 或更高版本。以下步骤适用于手动安装。
+
+1. 下载 [MonitorManager-0.3.1.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip)。安装插件无需编译源码。
 2. 升级前先恢复窗口布局，再从系统托盘退出 Flow Launcher。
 3. 根据安装方式创建或打开插件目录。
    - 普通版使用 `%APPDATA%\FlowLauncher\Plugins\MonitorManager`。
    - 便携版在 `Flow.Launcher.exe` 所在目录下创建 `UserData\Plugins\MonitorManager`。
-4. 将 ZIP 中的四个文件直接解压到该目录，升级时覆盖旧文件。确保 `plugin.json` 位于插件目录的第一层。
+4. 将 ZIP 中的所有文件直接解压到该目录，升级时覆盖旧文件。确保 `plugin.json` 位于插件目录的第一层。
 
    ```text
    MonitorManager/
+   ├── LICENSE
    ├── plugin.json
    ├── monitor.png
    ├── Flow.Launcher.Plugin.MonitorManager.dll
@@ -75,7 +84,7 @@ Flow Launcher 可以把 `wh2` 展开为 `window hide 2`。安装插件后，你�
 
 5. 重新启动 Flow Launcher，输入 `window`，确认能看到操作菜单。
 
-**从旧版升级** — v0.3.0 只使用 `window`。Flow 可能保留之前的关键词。请在「设置 → 插件 → Monitor Manager」中将关键词改为 `window`，并同步更新自定义快捷键中的查询文本。
+**从旧版升级** — 从 v0.3.0 起，插件只使用 `window`。Flow 可能保留之前的关键词。请在「设置 → 插件 → Monitor Manager」中将关键词改为 `window`，并同步更新自定义快捷键中的查询文本。
 
 卸载前先恢复窗口，退出 Flow Launcher，再移除 `MonitorManager` 插件目录。
 
@@ -98,7 +107,7 @@ cd Flow.Launcher.Plugin.MonitorManager
 dotnet build MonitorManager.sln -c Release
 ```
 
-生成的插件文件位于 `src/bin/Release/net9.0-windows10.0.19041.0/`。按[安装步骤](#安装)复制上面列出的四个文件即可。
+生成的插件文件位于 `src/bin/Release/net9.0-windows10.0.19041.0/`。按[安装步骤](#安装)复制四个插件文件和仓库根目录下的 `LICENSE`。
 
 ## 测试
 
@@ -113,3 +122,7 @@ dotnet test MonitorManager.sln -c Release --no-build
 ```shell
 dotnet test MonitorManager.sln -c Release --no-build --filter FullyQualifiedName~RealMonitor
 ```
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE)。

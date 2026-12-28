@@ -1,11 +1,15 @@
 # Monitor Manager for Flow Launcher
 
-[Download v0.3.0](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Shortcuts](#query-shortcuts) · [Testing](#testing)
+[Download v0.3.1](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip) · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Shortcuts](#query-shortcuts) · [Testing](#testing)
 
 Manage windows across physical monitors with [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) on Windows. Type `window hide` or `window move` and [choose a screen](#choose-a-monitor) with the pointer, keyboard or layout diagram.
 
 - **Show one desktop.** With a game on monitor 1, a browser on 2 and an editor on 3, run `window hide 2` to minimize the browser. Run it again to bring the browser back. Windows on 1 and 3 stay in place.
 - **Work through a single remote screen.** If your remote client only shows monitor 2, run `window move 2` to bring eligible windows from the other monitors into view. Use Alt+Tab to switch between them. Run `window undo` before disconnecting to put them back.
+
+<img src="docs/picker-en.png" width="560" alt="The picker on monitor 1 targets primary monitor 2, with a portrait monitor on the right">
+
+*The picker on monitor 1 targets monitor 2 in this simulated three-screen layout.*
 
 ## Commands
 
@@ -56,17 +60,22 @@ To test without moving any windows, type `wm` in Flow, press Enter on the first 
 
 Each shortcut matches a complete query. Check the numbers listed under `window hide` and add a separate entry for each monitor you use. For example, map `wm3` to `window move 3` for monitor 3.
 
+[Window Manager](https://github.com/Jack251970/Flow.Launcher.Plugin.WindowManager) also uses `wm` by default. If you use both plugins, try `wmg` as your shortcut for `window move` to keep both commands available.
+
 ## Installation
 
-1. Download [MonitorManager-0.3.0.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip). The archive contains the compiled plugin.
+Requires Windows and Flow Launcher 2.1.4 or later. To install manually, follow these steps.
+
+1. Download [MonitorManager-0.3.1.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.1/MonitorManager-0.3.1.zip). The archive contains the compiled plugin.
 2. Restore your window layout before upgrading, then exit Flow Launcher from its tray menu.
 3. Create or open the plugin directory for your installation.
    - Standard installation — `%APPDATA%\FlowLauncher\Plugins\MonitorManager`
    - Portable installation — `UserData\Plugins\MonitorManager` beside `Flow.Launcher.exe`
-4. Extract the four files directly into that directory, replacing existing files when upgrading. Keep `plugin.json` at the top level.
+4. Extract all files directly into that directory, replacing existing files when upgrading. Keep `plugin.json` at the top level.
 
    ```text
    MonitorManager/
+   ├── LICENSE
    ├── plugin.json
    ├── monitor.png
    ├── Flow.Launcher.Plugin.MonitorManager.dll
@@ -75,7 +84,7 @@ Each shortcut matches a complete query. Check the numbers listed under `window h
 
 5. Start Flow Launcher and type `window` to check that the menu appears.
 
-**Upgrading from an earlier version** — v0.3.0 uses `window` as its only keyword. Flow may keep your old setting. Under Settings → Plugins → Monitor Manager, set the keyword to `window` and update any custom hotkey queries.
+**Upgrading from an earlier version** — Since v0.3.0, the only keyword is `window`. Flow may keep your old setting. Under Settings → Plugins → Monitor Manager, set the keyword to `window` and update any custom hotkey queries.
 
 To uninstall, restore your windows, exit Flow and remove the `MonitorManager` plugin directory.
 
@@ -98,7 +107,7 @@ cd Flow.Launcher.Plugin.MonitorManager
 dotnet build MonitorManager.sln -c Release
 ```
 
-The build writes the four files listed under [Installation](#installation) to `src/bin/Release/net9.0-windows10.0.19041.0/`.
+Copy the four plugin files from `src/bin/Release/net9.0-windows10.0.19041.0/` and `LICENSE` from the repository root into the [plugin directory](#installation).
 
 ## Testing
 
@@ -113,3 +122,7 @@ For the optional native tests, use an interactive Windows session. The tests bri
 ```shell
 dotnet test MonitorManager.sln -c Release --no-build --filter FullyQualifiedName~RealMonitor
 ```
+
+## License
+
+Licensed under the [MIT License](LICENSE).

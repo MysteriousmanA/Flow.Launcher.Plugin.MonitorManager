@@ -2,10 +2,12 @@
   "ID": "815C8D88B57C4034B47274988BAA887E",
   "ActionKeyword": "window",
   "Name": "Monitor Manager",
-  "Description": "Show a single desktop or gather windows on one monitor and restore their original layout.",
+  "Description": "Show the desktop on one monitor, gather windows on a chosen display for remote access, and restore the layout.",
   "Author": "MysteriousmanA",
-  "Version": "0.3.0",
+  "Version": "0.3.1",
   "Language": "csharp",
   "ExecuteFileName": "Flow.Launcher.Plugin.MonitorManager.dll",
-  "IcoPath": "monitor.png"
+  "IcoPath": "monitor.png",
+  "Website": "https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager",
+  "MinimumAppVersion": "2.1.4"
 }

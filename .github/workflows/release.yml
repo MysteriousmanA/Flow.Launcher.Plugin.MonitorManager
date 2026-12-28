@@ -1,0 +1,42 @@
+name: Build and release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '9.0.x'
+      - name: Build
+        run: dotnet build MonitorManager.sln -c Release
+      - name: Run unit tests
+        run: dotnet test MonitorManager.sln -c Release --no-build
+      - name: Check version and package plugin
+        run: python scripts/package.py "$GITHUB_REF_NAME"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes=(--generate-notes)
+          if [[ -f "releases/$GITHUB_REF_NAME.md" ]]; then
+            notes=(--notes-file "releases/$GITHUB_REF_NAME.md")
+          fi
+          gh release create "$GITHUB_REF_NAME" "artifacts/MonitorManager-$version.zip" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Monitor Manager $GITHUB_REF_NAME" "${notes[@]}"
