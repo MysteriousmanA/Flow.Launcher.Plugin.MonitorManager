@@ -20,6 +20,7 @@ namespace Flow.Launcher.Plugin.MonitorManager;
 internal sealed class PetWindow : Window
 {
     internal event Action? ManageProtection;
+    internal event Action? CustomizeMenu;
     internal MonitorPreview Preview { get; } = new();
     private readonly PetSettings settings;
     private readonly IDesktop windows;
@@ -161,7 +162,7 @@ internal sealed class PetWindow : Window
         canvas.Children.Add(item);
     }
 
-    private void Collapse()
+    internal void Collapse()
     {
         Preview.Clear();
         expanded = false;
@@ -214,15 +215,20 @@ internal sealed class PetWindow : Window
         internal void Invoke() => click();
     }
 
-    private void Chip(string icon, string text, Action click, PreviewMark[]? marks = null)
+    internal static TileButton MakeTile(string icon, string text, Action click)
     {
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         panel.Children.Add(new TextBlock { Text = icon, FontFamily = new FontFamily("Segoe MDL2 Assets"),
             FontSize = 19, Foreground = Accent, TextAlignment = TextAlignment.Center });
         panel.Children.Add(new TextBlock { Text = text, Foreground = Brushes.White, FontSize = 12,
             Margin = new Thickness(0, 4, 0, 0), TextAlignment = TextAlignment.Center });
-        var tile = new TileButton(click) { Width = 80, Height = 60, Background = Tile, CornerRadius = new CornerRadius(21),
+        return new TileButton(click) { Width = 80, Height = 60, Background = Tile, CornerRadius = new CornerRadius(21),
             Child = panel, Cursor = Cursors.Hand };
+    }
+
+    private void Chip(string icon, string text, Action click, PreviewMark[]? marks = null)
+    {
+        var tile = MakeTile(icon, text, click);
         tile.MouseEnter += (_, _) =>
         {
             tile.Background = Hover;
@@ -256,7 +262,9 @@ internal sealed class PetWindow : Window
         canvas.Children.Add(tile);
     }
 
-    private void ArrangeChips(double startAngle = 0)
+    private void ArrangeChips(double startAngle = 0) => ArrangeRing(canvas, startAngle);
+
+    internal static void ArrangeRing(Canvas canvas, double startAngle = 0)
     {
         var tiles = canvas.Children.OfType<TileButton>().ToArray();
         const double radius = 120;
@@ -284,6 +292,11 @@ internal sealed class PetWindow : Window
             ManageProtection?.Invoke();
         });
         Chip("\uED1A", Text("隐藏桌宠", "Hide cat"), disable);
+        Chip("\uECA5", Text("自定义布局", "Layout"), () =>
+        {
+            Collapse();
+            CustomizeMenu?.Invoke();
+        });
         ArrangeChips();
     }
 
@@ -297,14 +310,15 @@ internal sealed class PetWindow : Window
     private void Menu()
     {
         Ring(Text("点击收起", "Click to close"));
-        Chip("\uE7F4", Text("收起/恢复", "Toggle"), () => Choose(Command.Toggle));
-        Chip("\uE8B0", Text("单窗移动", "Send"), () => Choose(Command.Send));
-        Chip("\uE8AB", Text("两屏交换", "Swap"), () => Choose(Command.Swap));
-        Chip("\uE896", Text("集中窗口", "Gather"), () => Choose(Command.Move));
-        Chip("\uE7C4", Text("指定来源", "Transfer"), () => Choose(Command.Move, transfer: true));
-        Chip("\uE721", Text("找回窗口", "Rescue"), () => Run(Command.Rescue));
-        Chip("\uE8A7", Text("全部恢复", "Restore"), () => Run(Command.Restore));
-        Chip("\uE7A7", Text("撤销移动", "Undo"), () => Run(Command.Undo));
+        foreach (var item in PetShortcut.Resolve(settings.LeftMenu))
+        {
+            Chip(item.Icon, item.Label, () =>
+            {
+                if (item.Command is Command.Toggle or Command.Send or Command.Move or Command.Swap)
+                    Choose(item.Command, transfer: item.Transfer);
+                else Run(item.Command);
+            });
+        }
         ArrangeChips();
     }
 

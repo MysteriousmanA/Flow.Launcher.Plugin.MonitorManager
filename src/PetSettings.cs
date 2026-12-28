@@ -7,6 +7,7 @@ namespace Flow.Launcher.Plugin.MonitorManager;
 public sealed class PetSettings
 {
     public string? ProtectedProcesses { get; set; }
+    public string[]? LeftMenu { get; set; }
     public bool Enabled { get; set; } = true;
     public int? X { get; set; }
     public int? Y { get; set; }
@@ -17,6 +18,7 @@ public sealed partial class Main
     private PetSettings petSettings = new();
     private PetWindow? pet;
     private ProtectionWindow? protectionWindow;
+    private MenuLayoutWindow? layoutWindow;
     private event Action? ProtectionChanged;
     private bool disposed;
 
@@ -50,6 +52,7 @@ public sealed partial class Main
                 (cmd, target, source, active) => RunAsync(cmd, target, source, active),
                 () => SavePet(), () => EnablePet(false));
             pet.ManageProtection += ManageProtection;
+            pet.CustomizeMenu += CustomizeMenu;
             pet.Show();
         }
         catch (Exception ex)
@@ -58,6 +61,31 @@ public sealed partial class Main
             pet = null;
             api?.LogError(nameof(PetWindow), ex.ToString());
         }
+    }
+
+    private void CustomizeMenu()
+    {
+        if (pet == null) return;
+        if (layoutWindow != null)
+        {
+            layoutWindow.WindowState = WindowState.Normal;
+            layoutWindow.Activate();
+            return;
+        }
+        layoutWindow = new MenuLayoutWindow(petSettings.LeftMenu, ids =>
+        {
+            var previous = petSettings.LeftMenu;
+            petSettings.LeftMenu = ids;
+            if (SavePet())
+            {
+                pet?.Collapse();
+                return true;
+            }
+            petSettings.LeftMenu = previous;
+            return false;
+        }) { Owner = pet };
+        layoutWindow.Closed += (_, _) => layoutWindow = null;
+        layoutWindow.Show();
     }
 
     private void ManageProtection()

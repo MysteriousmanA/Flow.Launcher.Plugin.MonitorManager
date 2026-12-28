@@ -43,7 +43,7 @@ public class PetTests
         try
         {
             pet.OpenSettings();
-            Check(3);
+            Check(4);
             for (int n = 1; n <= 6; n++)
             {
                 mock.Screens = Enumerable.Range(1, n).Select(i =>

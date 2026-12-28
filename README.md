@@ -15,6 +15,7 @@ Manage windows across physical monitors with [Flow Launcher](https://github.com/
 
 Build v0.5.0 from source to use the cat. The v0.3.1 download above does not include it. The cat starts with Flow in the lower-right corner of the primary monitor.
 
+- In v0.6.0, right-click the cat and choose **Layout**. Check at least one shortcut, then use the arrows to change the clockwise order from the top. The preview updates as you edit. **Save** keeps the layout across restarts. Use **Reset** and save to restore all eight actions. Flow commands and query shortcuts stay available.
 - Click the cat to open the radial menu. Click again or leave it idle for 10 seconds to close it. Drag between monitors to save a new position.
 - In v0.5.1, hover over a numbered button to highlight the physical display with its number, resolution and action. Amber marks the source and mint marks the destination. A swap shows both displays with their partner numbers. Move away to dismiss the preview. Only a click commits the action.
 - **Send** moves the window active before opening the menu. **Transfer** asks for a source, then a destination. **Swap** asks for confirmation with two monitors or lets you choose a pair with more displays.

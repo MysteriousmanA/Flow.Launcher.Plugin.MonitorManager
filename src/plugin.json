@@ -4,7 +4,7 @@
   "Name": "Monitor Manager",
   "Description": "Show the desktop on one monitor, gather windows on a chosen display for remote access, and restore the layout.",
   "Author": "MysteriousmanA",
-  "Version": "0.5.5",
+  "Version": "0.6.0",
   "Language": "csharp",
   "ExecuteFileName": "Flow.Launcher.Plugin.MonitorManager.dll",
   "IcoPath": "monitor.png",
