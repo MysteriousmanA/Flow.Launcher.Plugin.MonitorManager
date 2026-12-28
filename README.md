@@ -23,7 +23,9 @@ Build v0.5.0 from source to use the cat. The v0.3.1 download above does not incl
 
 ## Protected processes (v0.5.2)
 
-Open Monitor Manager in Flow's plugin settings. Enter one process name per line and click **Save protected processes** to apply immediately. The default entry `exefile.exe` covers every EVE client, including newly launched instances. Names match exactly, ignoring case and the optional `.exe` suffix. Save an empty list to disable protection.
+Starting with v0.5.3, right-click the cat, choose **Protection**, check apps and click **Save**. Search by window title or executable name. **Refresh** updates the list without discarding selections. Windows with the same executable share a checkbox. Protected apps remain listed when closed. Uncheck and save to remove them, or press Esc to cancel. Window titles are only used for display and search.
+
+You can also open Monitor Manager in Flow's plugin settings. Enter one process name per line and click **Save protected processes** to apply immediately. The default entry `exefile.exe` covers every EVE client, including newly launched instances. Names match exactly, ignoring case and the optional `.exe` suffix. Save an empty list to disable protection.
 
 Both the cat and Flow commands skip protected windows for Send, Gather, Transfer, Swap, Rescue and Undo. With protection enabled, windows whose process names cannot be read are skipped too. Hide and Restore remain available. Protection leaves windows on their current displays. It cannot prevent Windows or other applications from moving them.
 

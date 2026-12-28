@@ -108,6 +108,33 @@ internal sealed class WindowsDesktop : IDesktop, IDisposable
         }
     }
 
+    // Include minimized and full-screen apps so they can be protected before a move.
+    internal static List<(string Exe, string Title)> OpenWindows()
+    {
+        var result = new List<(string, string)>();
+        var handles = new List<nint>();
+        EnumWindows((hwnd, _) => { handles.Add(hwnd); return true; }, 0);
+        var names = new Dictionary<uint, string?>();
+        var title = new StringBuilder(512);
+        foreach (var hwnd in handles)
+        {
+            var id = Identify(hwnd);
+            if (id.Thread == 0 || id.Process == Environment.ProcessId || !IsWindowVisible(hwnd)
+                || hwnd == GetShellWindow() || GetWindow(hwnd, GwOwner) != 0
+                || (GetWindowLongW(hwnd, GwlExStyle) & (ToolWindow | NoActivate)) != 0
+                || DwmGetWindowAttribute(hwnd, DwmCloaked, out int cloaked, sizeof(int)) != 0 || cloaked != 0
+                || GetWindowTextW(hwnd, title, title.Capacity) == 0) continue;
+            if (!names.TryGetValue(id.Process, out var name))
+                names[id.Process] = name = MoveProtection.Executable(id.Process);
+            if (!string.IsNullOrWhiteSpace(name) && Identify(hwnd) == id)
+                result.Add((name, title.ToString()));
+        }
+        return result;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetWindowTextW(nint hwnd, StringBuilder title, int length);
+
     private static WindowId Identify(nint hwnd)
     {
         var thread = GetWindowThreadProcessId(hwnd, out var pid);

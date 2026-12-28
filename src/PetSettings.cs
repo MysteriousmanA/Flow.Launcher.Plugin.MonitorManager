@@ -16,6 +16,8 @@ public sealed partial class Main
 {
     private PetSettings petSettings = new();
     private PetWindow? pet;
+    private ProtectionWindow? protectionWindow;
+    private event Action? ProtectionChanged;
     private bool disposed;
 
     private void InitPet()
@@ -47,6 +49,7 @@ public sealed partial class Main
             pet = new PetWindow(petSettings, windows, desktop.HasSession,
                 (cmd, target, source, active) => RunAsync(cmd, target, source, active),
                 () => SavePet(), () => EnablePet(false));
+            pet.ManageProtection += ManageProtection;
             pet.Show();
         }
         catch (Exception ex)
@@ -55,6 +58,34 @@ public sealed partial class Main
             pet = null;
             api?.LogError(nameof(PetWindow), ex.ToString());
         }
+    }
+
+    private void ManageProtection()
+    {
+        if (pet == null) return;
+        if (protectionWindow != null)
+        {
+            protectionWindow.WindowState = WindowState.Normal;
+            protectionWindow.Activate();
+            return;
+        }
+        protectionWindow = new ProtectionWindow(petSettings.ProtectedProcesses, SaveProtection) { Owner = pet };
+        protectionWindow.Closed += (_, _) => protectionWindow = null;
+        protectionWindow.Show();
+    }
+
+    private bool SaveProtection(string value)
+    {
+        var previous = petSettings.ProtectedProcesses;
+        petSettings.ProtectedProcesses = value;
+        if (!SavePet())
+        {
+            petSettings.ProtectedProcesses = previous;
+            return false;
+        }
+        if (windows is WindowsDesktop native) native.SetProtectedProcesses(value);
+        ProtectionChanged?.Invoke();
+        return true;
     }
 
     private bool SavePet()
@@ -127,12 +158,21 @@ public sealed partial class Main
             Content = Text("保存保护名单", "Save protected processes"),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0)
         };
+        void SyncNames() => names.Text = petSettings.ProtectedProcesses ?? MoveProtection.Default;
+        names.Loaded += (_, _) =>
+        {
+            SyncNames();
+            ProtectionChanged += SyncNames;
+        };
+        names.Unloaded += (_, _) => ProtectionChanged -= SyncNames;
         names.TextChanged += (_, _) => apply.Content = Text("保存保护名单", "Save protected processes");
         apply.Click += (_, _) =>
         {
-            petSettings.ProtectedProcesses = names.Text;
-            if (windows is WindowsDesktop native) native.SetProtectedProcesses(names.Text);
-            if (SavePet()) apply.Content = Text("已保存", "Saved");
+            if (SaveProtection(names.Text))
+            {
+                protectionWindow?.Close();
+                apply.Content = Text("已保存", "Saved");
+            }
             else apply.Content = Text("保存失败，请重试", "Save failed, retry");
         };
         return new UserControl { Content = new StackPanel { Children = { toggle, reset, heading, hint, names, apply } } };

@@ -19,6 +19,7 @@ namespace Flow.Launcher.Plugin.MonitorManager;
 
 internal sealed class PetWindow : Window
 {
+    internal event Action? ManageProtection;
     internal MonitorPreview Preview { get; } = new();
     private readonly PetSettings settings;
     private readonly IDesktop windows;
@@ -92,14 +93,7 @@ internal sealed class PetWindow : Window
         cat.MouseRightButtonUp += (_, _) =>
         {
             if (busy) return;
-            Ring(Text("设置", "Settings"));
-            Chip(0, "\uE80F", Text("重置位置", "Reset"), () =>
-            {
-                settings.X = settings.Y = null;
-                Home();
-                save();
-            });
-            Chip(4, "\uED1A", Text("隐藏桌宠", "Hide cat"), disable);
+            OpenSettings();
         };
         SourceInitialized += (_, _) =>
         {
@@ -259,6 +253,23 @@ internal sealed class PetWindow : Window
         };
         double angle = slot * Math.PI / 4;
         Add(tile, Center + 124 * Math.Sin(angle), Center - 120 * Math.Cos(angle));
+    }
+
+    internal void OpenSettings()
+    {
+        Ring(Text("设置", "Settings"));
+        Chip(2, "\uEA18", Text("保护名单", "Protection"), () =>
+        {
+            Collapse();
+            ManageProtection?.Invoke();
+        });
+        Chip(0, "\uE80F", Text("重置位置", "Reset"), () =>
+        {
+            settings.X = settings.Y = null;
+            Home();
+            save();
+        });
+        Chip(4, "\uED1A", Text("隐藏桌宠", "Hide cat"), disable);
     }
 
     internal void OpenMenu()

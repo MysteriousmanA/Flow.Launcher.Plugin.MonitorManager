@@ -20,6 +20,8 @@ internal sealed class MoveProtection
             .Select(Normalize).Where(n => n.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    internal IEnumerable<string> Executables => names.Select(name => name + ".exe");
+
     private static string Normalize(string value)
     {
         string name = Path.GetFileName(value.Trim().Trim('"'));
@@ -32,18 +34,23 @@ internal sealed class MoveProtection
     {
         if (names.Count == 0) return false;
         // An inaccessible process might be protected. Leave its windows alone.
+        return Executable(process) is not string name || Matches(name);
+    }
+
+    internal static string? Executable(uint process)
+    {
         using var handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, process);
-        if (handle.IsInvalid) return true;
+        if (handle.IsInvalid) return null;
         int length = 512;
         var path = new StringBuilder(length);
         if (!QueryFullProcessImageNameW(handle, 0, path, ref length))
         {
-            if (Marshal.GetLastWin32Error() != 122) return true;
+            if (Marshal.GetLastWin32Error() != 122) return null;
             length = 32768;
             path = new StringBuilder(length);
-            if (!QueryFullProcessImageNameW(handle, 0, path, ref length)) return true;
+            if (!QueryFullProcessImageNameW(handle, 0, path, ref length)) return null;
         }
-        return Matches(path.ToString());
+        return Path.GetFileName(path.ToString());
     }
 
     [DllImport("kernel32.dll")]
