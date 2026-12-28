@@ -1,43 +1,46 @@
 # Monitor Manager 多屏窗口管理
 
-[English](README.md) · [安装](#安装) · [命令](#命令) · [测试](#测试)
+[下载 v0.3.0 安装包](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [English](README.md) · [安装](#安装) · [命令](#命令) · [测试](#测试)
 
-这是一个适用于 Windows 多显示器环境的 [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) 插件。它可以帮你处理两种常见场景。
+这是一个适用于 Windows 多显示器环境的 [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) 插件。输入 `window hide` 或 `window move`，就能用鼠标、键盘或[屏幕布局图](#选择目标屏幕)选择显示器。
 
-- **只看一块屏幕的桌面。** 1 号屏玩游戏，2 号屏开着浏览器，3 号屏写代码。执行 `desk 2` 收起浏览器，再执行一次就能恢复。1、3 号屏上的窗口留在原位。
-- **远控软件只能看到一块屏幕。** 如果远端只能看到 2 号屏，执行 `desk move 2` 把其他屏幕上符合条件的窗口移过来。用 Alt+Tab 切换重叠的窗口，断开远控前执行 `desk undo` 恢复原布局。
+- **只看一块屏幕的桌面。** 1 号屏玩游戏，2 号屏开着浏览器，3 号屏写代码。执行 `window hide 2` 收起浏览器，再执行一次就能恢复。1、3 号屏上的窗口留在原位。
+- **远控软件只能看到一块屏幕。** 如果远端只能看到 2 号屏，执行 `window move 2` 把其他屏幕上符合条件的窗口移过来。用 Alt+Tab 切换重叠的窗口，断开远控前执行 `window undo` 恢复原布局。
 
 ## 命令
 
-唤起 Flow Launcher，输入命令，选中结果后按 Enter。建议先输入 `desk` 核对屏幕编号。插件使用 Windows 显示设备名末尾的数字，例如 `DISPLAY2` 对应 2 号屏。这个编号可能与 Windows 显示设置中的标号不同。
+唤起 Flow Launcher，输入命令，选中结果后按 Enter。输入 `window` 查看操作菜单，输入 `window hide` 或 `window move` 核对屏幕编号。插件使用 Windows 显示设备名末尾的数字，例如 `DISPLAY2` 对应 2 号屏。这个编号可能与 Windows 显示设置中的标号不同。
 
 | 命令 | 作用 |
 | --- | --- |
-| `desk` | 列出屏幕编号和分辨率，鼠标所在屏幕排在第一位。 |
-| `desk 2` | 显示 2 号屏的桌面，再执行一次恢复这次收起的窗口。 |
-| `desk all` | 显示所有屏幕的桌面，跳过已用插件收起窗口的屏幕。 |
-| `desk restore` | 恢复所有屏幕上由插件收起、仍处于最小化状态的窗口。 |
-| `desk move` | 列出可用的目标屏幕，鼠标所在屏幕排在第一位。 |
-| `desk move 2` | 把其他屏幕上符合条件的窗口移到 2 号屏，原本在 2 号屏的窗口保持不动。 |
-| `desk undo` | 尽量恢复被移动窗口原来的屏幕、位置、大小和最大化状态。 |
+| `window` | 列出收起窗口、集中窗口、恢复和撤销操作。 |
+| `window hide` | 打开可视化选择器，选择要收起或恢复窗口的屏幕。 |
+| `window hide 2` | 显示 2 号屏的桌面，再执行一次恢复这次收起的窗口。 |
+| `window hide all` | 显示所有屏幕的桌面，跳过已用插件收起窗口的屏幕。 |
+| `window restore` | 恢复所有屏幕上由插件收起、仍处于最小化状态的窗口。 |
+| `window move` | 打开可视化选择器，选择窗口集中到哪块屏幕。 |
+| `window move 2` | 把其他屏幕上符合条件的窗口移到 2 号屏，原本在 2 号屏的窗口保持不动。 |
+| `window undo` | 尽量恢复被移动窗口原来的屏幕、位置、大小和最大化状态。 |
 
-**退出或重启 Flow 前记得恢复窗口。** 两类记录都只保存在内存中。如果先集中了窗口，又显示了桌面，先用 `desk restore` 展开窗口，再用 `desk undo` 把它们移回原位。
+**退出或重启 Flow 前记得恢复窗口。** 两类记录都只保存在内存中。如果先集中了窗口，又显示了桌面，先用 `window restore` 展开窗口，再用 `window undo` 把它们移回原位。
+
+## 选择目标屏幕
+
+输入 `window hide` 或 `window move`，选中首项并按 Enter。默认选中鼠标所在屏幕，确认前不会调整窗口。
+
+- **本地多屏** — 将鼠标滑到目标屏幕，检查高亮边框，在布局图以外单击左键确认。
+- **远程控制** — 每块屏幕都显示相同的编号布局图，按显示器的实际位置和尺寸排列。点击编号就能选择远端看不到的屏幕。布局图只显示编号，不截取桌面内容。
+- **键盘** — 方向键按布局切换，Tab 或 Shift+Tab 循环选择，Enter 确认。
+- **取消** — 按 Esc 或单击右键。切换到其他应用、显示配置变化或 45 秒无操作也会取消。
 
 ## 安装
 
-在 Windows 上安装 [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)。项目面向 `net9.0-windows10.0.19041.0`，使用 `Flow.Launcher.Plugin` 5.3.2，可独立编译，无需下载 Flow Launcher 主仓库。
-
-```shell
-git clone https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager.git
-cd Flow.Launcher.Plugin.MonitorManager
-dotnet build MonitorManager.sln -c Release
-```
-
-1. 从系统托盘退出 Flow Launcher。
-2. 根据安装方式创建插件目录。
+1. 下载 [MonitorManager-0.3.0.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip)。安装插件无需编译源码。
+2. 升级前先恢复窗口布局，再从系统托盘退出 Flow Launcher。
+3. 根据安装方式创建或打开插件目录。
    - 普通版使用 `%APPDATA%\FlowLauncher\Plugins\MonitorManager`。
    - 便携版在 `Flow.Launcher.exe` 所在目录下创建 `UserData\Plugins\MonitorManager`。
-3. 从 `src/bin/Release/net9.0-windows10.0.19041.0/` 复制以下四个文件，直接放在插件目录中。
+4. 将 ZIP 中的四个文件直接解压到该目录，升级时覆盖旧文件。确保 `plugin.json` 位于插件目录的第一层。
 
    ```text
    MonitorManager/
@@ -47,7 +50,9 @@ dotnet build MonitorManager.sln -c Release
    └── Flow.Launcher.Plugin.MonitorManager.deps.json
    ```
 
-4. 重新启动 Flow Launcher，输入 `desk`，确认能看到显示器列表。
+5. 重新启动 Flow Launcher，输入 `window`，确认能看到操作菜单。
+
+**从旧版升级** — v0.3.0 只使用 `window`。Flow 可能保留之前的关键词。请在「设置 → 插件 → Monitor Manager」中将关键词改为 `window`，并同步更新自定义快捷键中的查询文本。
 
 卸载前先恢复窗口，退出 Flow Launcher，再移除 `MonitorManager` 插件目录。
 
@@ -55,10 +60,22 @@ dotnet build MonitorManager.sln -c Release
 
 - **显示桌面** 通过最小化普通顶层窗口实现。桌面壁纸和图标仍在原来的层级，新窗口也可以在目标屏幕上打开。跨屏窗口归属于与它重叠面积最大的屏幕，最小化时整个窗口都会收起。
 - **集中窗口** 会尽量保留窗口在工作区内的相对位置和大小，放不下时尝试缩小。移动最大化窗口可能改变焦点或窗口前后顺序。部分程序会限制最小尺寸或拒绝移动。
-- **撤销移动** 会保留每个窗口首次移动前的布局，连续集中多次也能回到原位。已关闭或已手动移到其他屏幕的窗口会被跳过。如果窗口被最小化或原屏幕断开，请展开窗口或重新连接屏幕，再执行 `desk undo`。
+- **撤销移动** 会保留每个窗口首次移动前的布局，连续集中多次也能回到原位。已关闭或已手动移到其他屏幕的窗口会被跳过。如果窗口被最小化或原屏幕断开，请展开窗口或重新连接屏幕，再执行 `window undo`。
 - **跳过的窗口** 包括已最小化、隐藏、置顶、不可最小化、无边框全屏及工具窗口，也包括 Flow 自身的窗口。普通窗口化游戏可能被收起或移动，唤起 Flow 也可能让独占全屏游戏失去焦点。
 
 插件提供中英文搜索结果，不注册全局快捷键，不通过网络发送窗口数据。
+
+## 从源码构建
+
+在 Windows 上安装 [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)。项目面向 `net9.0-windows10.0.19041.0`，使用 `Flow.Launcher.Plugin` 5.3.2，可独立编译，无需下载 Flow Launcher 主仓库。
+
+```shell
+git clone https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager.git
+cd Flow.Launcher.Plugin.MonitorManager
+dotnet build MonitorManager.sln -c Release
+```
+
+生成的插件文件位于 `src/bin/Release/net9.0-windows10.0.19041.0/`。按[安装步骤](#安装)复制上面列出的四个文件即可。
 
 ## 测试
 
@@ -68,7 +85,7 @@ dotnet build MonitorManager.sln -c Release
 dotnet test MonitorManager.sln -c Release --no-build
 ```
 
-可选的原生窗口集成测试需要交互式 Windows 会话。测试会在各屏幕上创建临时窗口，只对测试进程中已登记的窗口执行操作。移动测试至少需要两块屏幕。
+可选的原生窗口集成测试需要交互式 Windows 会话。测试会短暂显示屏幕选择器，并使用专用测试窗口验证收起、移动和恢复。移动测试至少需要两块屏幕。
 
 ```shell
 dotnet test MonitorManager.sln -c Release --no-build --filter FullyQualifiedName~RealMonitor

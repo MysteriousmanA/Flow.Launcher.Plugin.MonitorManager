@@ -1,43 +1,46 @@
 # Monitor Manager for Flow Launcher
 
-[简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Testing](#testing)
+[Download v0.3.0](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Testing](#testing)
 
-A [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) plugin for Windows with two ways to manage windows across physical monitors.
+Manage windows across physical monitors with [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) on Windows. Type `window hide` or `window move` and [choose a screen](#choose-a-monitor) with the pointer, keyboard or layout diagram.
 
-- **Show one desktop.** With a game on monitor 1, a browser on 2 and an editor on 3, run `desk 2` to minimize the browser. Run it again to bring the browser back. Windows on 1 and 3 stay in place.
-- **Work through a single remote screen.** If your remote client only shows monitor 2, run `desk move 2` to bring eligible windows from the other monitors into view. Use Alt+Tab to switch between them. Run `desk undo` before disconnecting to put them back.
+- **Show one desktop.** With a game on monitor 1, a browser on 2 and an editor on 3, run `window hide 2` to minimize the browser. Run it again to bring the browser back. Windows on 1 and 3 stay in place.
+- **Work through a single remote screen.** If your remote client only shows monitor 2, run `window move 2` to bring eligible windows from the other monitors into view. Use Alt+Tab to switch between them. Run `window undo` before disconnecting to put them back.
 
 ## Commands
 
-Open Flow Launcher, type a command and press Enter on the desired result. Start with `desk` to check the monitor numbers. The plugin uses the number in each Windows display device name (for example, `DISPLAY2`), which can differ from the labels in Display Settings.
+Open Flow Launcher, type a command and press Enter on the desired result. Type `window` for the menu. Use `window hide` or `window move` to check monitor numbers. The plugin uses the number in each Windows display device name (for example, `DISPLAY2`), which can differ from the labels in Display Settings.
 
 | Command | Action |
 | --- | --- |
-| `desk` | List monitors by number and resolution, with the monitor under the pointer first. |
-| `desk 2` | Show the desktop on monitor 2. Repeat to restore the windows minimized by that command. |
-| `desk all` | Show the desktop on every monitor that still has no active toggle. |
-| `desk restore` | Restore windows minimized by the plugin across all monitors. |
-| `desk move` | List destination monitors, with the one under the pointer first. |
-| `desk move 2` | Gather eligible windows on monitor 2. Leave windows already there in place. |
-| `desk undo` | Return moved windows to their original monitors, positions, sizes and maximized states where possible. |
+| `window` | List the four window actions. |
+| `window hide` | Open the picker to hide or restore windows on one monitor. |
+| `window hide 2` | Show the desktop on monitor 2. Repeat to restore the windows minimized by that command. |
+| `window hide all` | Show the desktop on all monitors, skipping those already cleared by the plugin. |
+| `window restore` | Restore windows minimized by the plugin across all monitors. |
+| `window move` | Open the picker to choose where to gather windows. |
+| `window move 2` | Gather eligible windows on monitor 2. Leave windows already there in place. |
+| `window undo` | Return moved windows to their original monitors, positions, sizes and maximized states where possible. |
 
-**Restore before quitting Flow.** The plugin keeps both histories in memory. If you gathered windows and then minimized them, run `desk restore` first and `desk undo` second.
+**Restore before quitting Flow.** The plugin keeps both histories in memory. If you gathered windows and then minimized them, run `window restore` first and `window undo` second.
+
+## Choose a monitor
+
+Type `window hide` or `window move` and press Enter on the first result. The picker starts on the monitor under the pointer. Windows stay in place until you confirm.
+
+- **Local monitors** — Move the pointer across screens, check the highlighted border and left-click outside the diagram to select that screen.
+- **Over remote access** — Click a numbered tile on the visible screen to select any monitor. Every screen shows the same scaled diagram of your monitor layout. No desktop images are captured.
+- **Keyboard** — Navigate by physical direction with the arrow keys or cycle with Tab and Shift+Tab. Press Enter to confirm.
+- **Cancel** — Press Esc or right-click. Switching apps, a display change or 45 seconds of inactivity also cancels selection.
 
 ## Installation
 
-Build from source on Windows with the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0). This plugin targets `net9.0-windows10.0.19041.0` and uses `Flow.Launcher.Plugin` 5.3.2. You can build it independently of the Flow Launcher repository.
-
-```shell
-git clone https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager.git
-cd Flow.Launcher.Plugin.MonitorManager
-dotnet build MonitorManager.sln -c Release
-```
-
-1. Exit Flow Launcher from its tray menu.
-2. Create the plugin directory below for your installation.
+1. Download [MonitorManager-0.3.0.zip](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip). The archive contains the compiled plugin.
+2. Restore your window layout before upgrading, then exit Flow Launcher from its tray menu.
+3. Create or open the plugin directory for your installation.
    - Standard installation — `%APPDATA%\FlowLauncher\Plugins\MonitorManager`
    - Portable installation — `UserData\Plugins\MonitorManager` beside `Flow.Launcher.exe`
-3. Copy these four files from `src/bin/Release/net9.0-windows10.0.19041.0/` directly into that directory.
+4. Extract the four files directly into that directory, replacing existing files when upgrading. Keep `plugin.json` at the top level.
 
    ```text
    MonitorManager/
@@ -47,7 +50,9 @@ dotnet build MonitorManager.sln -c Release
    └── Flow.Launcher.Plugin.MonitorManager.deps.json
    ```
 
-4. Start Flow Launcher and type `desk`. Check the monitor list before pressing Enter.
+5. Start Flow Launcher and type `window` to check that the menu appears.
+
+**Upgrading from an earlier version** — v0.3.0 uses `window` as its only keyword. Flow may keep your old setting. Under Settings → Plugins → Monitor Manager, set the keyword to `window` and update any custom hotkey queries.
 
 To uninstall, restore your windows, exit Flow and remove the `MonitorManager` plugin directory.
 
@@ -55,20 +60,32 @@ To uninstall, restore your windows, exit Flow and remove the `MonitorManager` pl
 
 - **Showing the desktop** minimizes eligible top-level windows. The desktop stays at its normal level, so new windows can still open over it. A window spanning multiple monitors belongs to the one with the largest overlap and minimizes as a whole.
 - **Moving windows** preserves their relative position in the work area and shrinks oversized windows where possible. Moving a maximized window can change focus or stacking order. Some apps enforce a minimum size or reject moves.
-- **Undo** remembers each window's position before its first move, even after repeated gathers. It skips closed windows and windows you moved to a different monitor yourself. If a window is minimized or its original monitor is disconnected, restore the window or reconnect the monitor and retry `desk undo`.
+- **Undo** remembers each window's position before its first move, even after repeated gathers. It skips closed windows and windows you moved to a different monitor yourself. If a window is minimized or its original monitor is disconnected, restore the window or reconnect the monitor and retry `window undo`.
 - **Exceptions** include minimized, hidden, always-on-top, tool, non-minimizable and borderless full-screen windows, plus Flow's own windows. Windowed games may still be affected. Opening Flow can take focus from an exclusive full-screen game.
 
 The plugin registers no global hotkey and sends no window data over the network. Search results are available in English and Chinese.
 
+## Build from source
+
+Build from source on Windows with the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0). This plugin targets `net9.0-windows10.0.19041.0` and uses `Flow.Launcher.Plugin` 5.3.2. You can build it independently of the Flow Launcher repository.
+
+```shell
+git clone https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager.git
+cd Flow.Launcher.Plugin.MonitorManager
+dotnet build MonitorManager.sln -c Release
+```
+
+The build writes the four files listed under [Installation](#installation) to `src/bin/Release/net9.0-windows10.0.19041.0/`.
+
 ## Testing
 
-After the Release build, run the unit tests with:
+After building, run the unit tests from the repository root.
 
 ```shell
 dotnet test MonitorManager.sln -c Release --no-build
 ```
 
-For the optional native tests, use an interactive Windows session. The tests create temporary windows on each monitor and restrict state changes to those windows. The move test needs at least two monitors.
+For the optional native tests, use an interactive Windows session. The tests briefly show the picker and use dedicated test windows for hiding, moving and restoring. The move test needs at least two monitors.
 
 ```shell
 dotnet test MonitorManager.sln -c Release --no-build --filter FullyQualifiedName~RealMonitor

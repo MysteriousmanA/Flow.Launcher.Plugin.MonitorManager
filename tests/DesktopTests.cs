@@ -46,16 +46,16 @@ public class DesktopTests
     }
 
     [Test]
-    public async Task DefaultSelectsCursorScreenAndSecondInvocationRestoresOnlyItsWindows()
+    public async Task HideListPrioritizesCursorAfterPickerAndRestoresOnlyItsWindows()
     {
         var mock = new MockDesktop();
         var plugin = new Main(mock);
-        var first = plugin.Query(new Query { ActionKeyword = "desk" }).First();
-        Assert.That(first.AutoCompleteText, Is.EqualTo("desk 2"));
+        var first = plugin.Results("window", "hide")[1];
+        Assert.That(first.AutoCompleteText, Is.EqualTo("window hide 2"));
         Assert.That(mock.Hidden.Count, Is.EqualTo(1));
         await first.ExecuteAsync(new ActionContext());
         Assert.That(mock.Hidden.Select(w => (int)w.Handle), Is.EquivalentTo(new[] { 2, 4, 5 }));
-        await plugin.Results("desk", "2").Single().ExecuteAsync(new ActionContext());
+        await plugin.Results("window", "hide 2").Single().ExecuteAsync(new ActionContext());
         Assert.That(mock.Hidden.Single().Handle, Is.EqualTo((nint)5));
         Assert.That(mock.Restored.Select(w => w.Maximized), Is.EqualTo(new[] { true, false }));
     }
@@ -65,11 +65,11 @@ public class DesktopTests
     {
         var mock = new MockDesktop();
         var plugin = new Main(mock);
-        foreach (var input in new[] { "3", "2", "3" })
-            await plugin.Results("desk", input).Single().ExecuteAsync(new ActionContext());
+        foreach (var input in new[] { "hide 3", "hide 2", "hide 3" })
+            await plugin.Results("window", input).Single().ExecuteAsync(new ActionContext());
         Assert.That(mock.Hidden.Select(w => (int)w.Handle), Is.EquivalentTo(new[] { 2, 4, 5 }));
-        foreach (var input in new[] { "all", "all", "restore", "RESTORE" })
-            await plugin.Results("desk", input).Single().ExecuteAsync(new ActionContext());
+        foreach (var input in new[] { "hide all", "hide all", "restore", "RESTORE" })
+            await plugin.Results("window", input).Single().ExecuteAsync(new ActionContext());
         Assert.That(mock.Hidden.Count, Is.EqualTo(1));
         Assert.That(mock.Restored.Count, Is.EqualTo(5));
     }
@@ -86,7 +86,7 @@ public class DesktopTests
     public async Task InvalidInputNeverFallsBackToAnotherDisplay(string input)
     {
         var mock = new MockDesktop();
-        var result = new Main(mock).Results("desk", input).Single();
+        var result = new Main(mock).Results("window", input).Single();
         Assert.That(await result.ExecuteAsync(new ActionContext()), Is.False);
         Assert.That(mock.Hidden.Count, Is.EqualTo(1));
     }
@@ -135,17 +135,18 @@ public class DesktopTests
         var mock = new MockDesktop();
         var plugin = new Main(mock);
         var before = mock.Visible.ToArray();
-        var choices = plugin.Results("desk", "move");
-        Assert.That(choices.Count, Is.EqualTo(3));
-        Assert.That(choices[0].AutoCompleteText, Is.EqualTo("desk move 2"));
+        var choices = plugin.Results("window", "move");
+        Assert.That(choices.Count, Is.EqualTo(4));
+        Assert.That(choices[0].AutoCompleteText, Is.EqualTo("window move"));
+        Assert.That(choices[1].AutoCompleteText, Is.EqualTo("window move 2"));
         Assert.That(mock.Visible, Is.EqualTo(before));
         foreach (var input in new[] { "move 2", "MOVE 2" })
-            await plugin.Results("desk", input).Single().ExecuteAsync(new ActionContext());
+            await plugin.Results("window", input).Single().ExecuteAsync(new ActionContext());
         Assert.That(mock.Visible.All(w => w.Device == "B"), Is.True);
         Assert.That(mock.Visible[1], Is.EqualTo(before[1]));
         Assert.That(mock.Visible[3], Is.EqualTo(before[3]));
         Assert.That(mock.Hidden.Single().Handle, Is.EqualTo((nint)5));
-        await plugin.Results("desk", "undo").Single().ExecuteAsync(new ActionContext());
+        await plugin.Results("window", "undo").Single().ExecuteAsync(new ActionContext());
         Assert.That(mock.Visible, Is.EqualTo(before));
     }
 
@@ -233,4 +234,82 @@ public class DesktopTests
     [Test]
     public void MultiDigitMonitorNumbersDoNotDependOnEnumerationOrder() =>
         Assert.That(WindowsDesktop.DeviceNumber(@"\\.\DISPLAY12"), Is.EqualTo(12));
+
+    [TestCase("hide", false)]
+    [TestCase("MOVE", true)]
+    public async Task PickerOnlyRunsOnConfirmationAndUsesSelectedDevice(string verb, bool move)
+    {
+        var mock = new MockDesktop();
+        var before = mock.Visible.ToArray();
+        int calls = 0;
+        var plugin = new Main(mock, (screens, gather) =>
+        {
+            calls++;
+            Assert.That(gather, Is.EqualTo(move));
+            return Task.FromResult<string?>(calls == 1 ? null : screens[0].Device);
+        });
+        var entry = plugin.Results("window", verb).First();
+        Assert.That(entry.AutoCompleteText, Is.EqualTo("window " + verb.ToLowerInvariant()));
+        Assert.That(calls, Is.Zero);
+        Assert.That(await entry.ExecuteAsync(new ActionContext()), Is.True);
+        Assert.That(mock.Visible, Is.EqualTo(before));
+        Assert.That(mock.Hidden.Count, Is.EqualTo(1));
+        Assert.That(await entry.ExecuteAsync(new ActionContext()), Is.True);
+        Assert.That(calls, Is.EqualTo(2));
+        if (move) Assert.That(mock.Visible.All(w => w.Device == "A"), Is.True);
+        else Assert.That(mock.Hidden.Select(w => (int)w.Handle), Is.EquivalentTo(new[] { 1, 5 }));
+        await plugin.Results("window", move ? "undo" : "restore").Single().ExecuteAsync(new ActionContext());
+        Assert.That(mock.Visible, Is.EqualTo(before));
+        Assert.That(mock.Hidden.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task PickerRejectsLayoutChangeBeforeConfirmation()
+    {
+        var mock = new MockDesktop();
+        var before = mock.Visible.ToArray();
+        var plugin = new Main(mock, (screens, _) =>
+        {
+            mock.Screens = screens[1..];
+            return Task.FromResult<string?>("B");
+        });
+        Assert.That(await plugin.Results("window", "move").First().ExecuteAsync(new ActionContext()), Is.False);
+        Assert.That(mock.Visible, Is.EqualTo(before));
+    }
+
+    [Test]
+    public async Task NumberedCommandsAndHideAllBypassPicker()
+    {
+        var mock = new MockDesktop();
+        var plugin = new Main(mock, (_, _) => throw new InvalidOperationException());
+        var menu = plugin.Query(new Query { ActionKeyword = "window" });
+        Assert.That(menu.Select(x => x.AutoCompleteText), Is.EquivalentTo(new[] {
+            "window hide", "window move", "window restore", "window undo" }));
+        Assert.That(plugin.Results("window", "h").Single().AutoCompleteText, Is.EqualTo("window hide"));
+        foreach (var command in new[] { "hide 2", "HIDE 2", "hide all", "restore", "move 3", "undo" })
+        {
+            var row = plugin.Results("window", command).Single();
+            Assert.That(row.AutoCompleteText, Is.EqualTo("window " + command.ToLowerInvariant()));
+            Assert.That(await row.ExecuteAsync(new ActionContext()), Is.True);
+            if (command == "hide 2") Assert.That(mock.Hidden.Count, Is.EqualTo(3));
+            if (command == "HIDE 2") Assert.That(mock.Hidden.Count, Is.EqualTo(1));
+            if (command == "hide all") Assert.That(mock.Hidden.Count, Is.EqualTo(5));
+            if (command == "move 3") Assert.That(mock.Visible.All(w => w.Device == "C"), Is.True);
+        }
+        Assert.That(mock.Hidden.Count, Is.EqualTo(1));
+    }
+
+    [TestCase("move 5")]
+    [TestCase("hide 2 other")]
+    [TestCase("hide -1")]
+    [TestCase("undo extra")]
+    [TestCase("all")]
+    [TestCase("pick")]
+    [TestCase("2")]
+    public async Task InvalidWindowCommandDoesNothing(string text)
+    {
+        var mock = new MockDesktop();
+        var result = new Main(mock).Results("window", text).Single();
+        Assert.That(await result.ExecuteAsync(new ActionContext()), Is.False);
+    }
 }
