@@ -11,10 +11,11 @@ internal sealed record MonitorInfo(string Device, int Number, int Width, int Hei
     public Rectangle Workspace { get; init; } = new(0, 0, Width, Height);
 }
 internal readonly record struct WindowId(nint Handle, uint Process, uint Thread);
-internal sealed record WindowInfo(WindowId Id, string Device, bool Maximized, Rectangle Normal = default);
+internal sealed record WindowInfo(WindowId Id, string Device, bool Maximized, Rectangle Normal = default, bool Offscreen = false);
 
 internal interface IDesktop
 {
+    WindowId? ActiveWindow { get; }
     MonitorInfo[] Monitors();
     IEnumerable<WindowInfo> Candidates(string device);
     bool Minimize(WindowInfo window);
@@ -24,7 +25,7 @@ internal interface IDesktop
     bool Exists(WindowId id);
 }
 
-internal enum Command { Toggle, Restore, All, Move, Undo }
+internal enum Command { Toggle, Restore, All, Move, Send, Swap, Rescue, Undo }
 internal readonly record struct Outcome(int Changed, int Failed, bool Missing = false);
 
 internal sealed class Desktop(IDesktop windows)
@@ -40,7 +41,7 @@ internal sealed class Desktop(IDesktop windows)
             return hidden.ContainsKey(device);
     }
 
-    public Outcome Execute(Command command, string? device = null)
+    public Outcome Execute(Command command, string? device = null, string? source = null, WindowId? active = null)
     {
         lock (gate)
         {
@@ -53,11 +54,19 @@ internal sealed class Desktop(IDesktop windows)
             if (command == Command.All)
                 return Hide(displays.Select(d => d.Device).Where(d => !hidden.ContainsKey(d)));
 
+            if (command == Command.Rescue)
+                return moves.Rescue(displays);
+            if (command == Command.Swap && source == null ||
+                source != null && (source == device || !displays.Any(d => d.Device == source)))
+                return new(0, 0, Missing: true);
+
             if (device == null || !displays.Any(d => d.Device == device))
                 return new(0, 0, Missing: true);
 
-            if (command == Command.Move)
-                return moves.Gather(displays, device);
+            if (command == Command.Send && active == null)
+                return new(0, 0);
+            if (command is Command.Move or Command.Send or Command.Swap)
+                return moves.Transfer(displays, device, source, command == Command.Swap, active);
 
             // A second invocation always ends the session, even if the user has
             // already restored or closed every window in it.

@@ -9,7 +9,7 @@ namespace Flow.Launcher.Plugin.MonitorManager;
 internal sealed class WindowMoves(IDesktop windows)
 {
     private sealed record Saved(WindowInfo Original, Rectangle Area, string LastTarget);
-    private sealed record Move(WindowInfo Current, WindowInfo Goal, Saved Backup);
+    private sealed record Move(WindowInfo Current, WindowInfo Goal, Saved? Backup);
     private readonly Dictionary<WindowId, Saved> saved = new();
 
     // Position within the available travel, preserving size unless the screen is too small.
@@ -24,31 +24,60 @@ internal sealed class WindowMoves(IDesktop windows)
             to.Top + Offset(rect.Top - from.Top, from.Height - rect.Height, to.Height - height), width, height);
     }
 
-    public Outcome Gather(MonitorInfo[] monitors, string target)
+    public Outcome Transfer(MonitorInfo[] monitors, string target, string? from, bool swap, WindowId? active)
     {
         ForgetClosed();
-        var destination = monitors.Single(m => m.Device == target);
         var pending = new List<Move>();
-        foreach (var source in monitors.Where(m => m.Device != target))
+        var seen = new HashSet<WindowId>();
+        // Capture both sides of a swap before changing any window.
+        foreach (var source in monitors)
         {
+            bool reverse = swap && source.Device == target;
+            if (!reverse && (source.Device == target || from != null && source.Device != from)) continue;
+            var destination = monitors.Single(m => m.Device == (reverse ? from : target));
             foreach (var current in windows.Candidates(source.Device))
             {
+                if (active != null && current.Id != active || !seen.Add(current.Id)) continue;
                 var backup = saved.TryGetValue(current.Id, out var previous) && previous.LastTarget == current.Device
-                    ? previous with { LastTarget = target }
-                    : new Saved(current, source.Workspace, target);
+                    ? previous with { LastTarget = destination.Device }
+                    : new Saved(current, source.Workspace, destination.Device);
                 var goal = current with
                 {
-                    Device = target,
+                    Device = destination.Device, Offscreen = false,
                     Normal = Map(current.Normal, source.Workspace, destination.Workspace)
                 };
                 pending.Add(new(current, goal, backup));
             }
         }
+        return Commit(pending);
+    }
 
+    public Outcome Rescue(MonitorInfo[] monitors)
+    {
+        var primary = monitors.FirstOrDefault(m => m.Primary);
+        if (primary == null) return new(0, 0, Missing: true);
+        var area = primary.Workspace;
+        var pending = new List<Move>();
+        foreach (var current in monitors.SelectMany(m => windows.Candidates(m.Device)).DistinctBy(w => w.Id))
+        {
+            if (!current.Offscreen) continue;
+            int width = Math.Min(area.Width, current.Normal.Width);
+            int height = Math.Min(area.Height, current.Normal.Height);
+            var centered = new Rectangle(area.Left + (area.Width - width) / 2,
+                area.Top + (area.Height - height) / 2, width, height);
+            // Do not let undo strand the window outside the desktop again.
+            pending.Add(new(current, current with { Device = primary.Device, Normal = centered, Offscreen = false }, null));
+        }
+        return Commit(pending);
+    }
+
+    private Outcome Commit(List<Move> pending)
+    {
         int changed = 0;
         foreach (var item in Apply(pending))
         {
-            saved[item.Current.Id] = item.Backup;
+            if (item.Backup == null) saved.Remove(item.Current.Id);
+            else saved[item.Current.Id] = item.Backup;
             changed++;
         }
         return new(changed, pending.Count - changed);
@@ -103,7 +132,7 @@ internal sealed class WindowMoves(IDesktop windows)
             Thread.Sleep(25);
             foreach (var group in sent.GroupBy(p => p.Goal.Device).ToArray())
             {
-                var arrived = windows.Candidates(group.Key).Select(w => w.Id).ToHashSet();
+                var arrived = windows.Candidates(group.Key).Where(w => !w.Offscreen).Select(w => w.Id).ToHashSet();
                 foreach (var p in group.Where(p => arrived.Contains(p.Current.Id)))
                 {
                     sent.Remove(p);

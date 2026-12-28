@@ -17,14 +17,22 @@ Open Flow Launcher, type a command and press Enter on the desired result. Type `
 
 | Command | Action |
 | --- | --- |
-| `window` | List the four window actions. |
+| `window` | List all window actions. |
 | `window hide` | Open the picker to hide or restore windows on one monitor. |
 | `window hide 2` | Show the desktop on monitor 2. Repeat to restore the windows minimized by that command. |
 | `window hide all` | Show the desktop on all monitors, skipping those already cleared by the plugin. |
 | `window restore` | Restore windows minimized by the plugin across all monitors. |
 | `window move` | Open the picker to choose where to gather windows. |
 | `window move 2` | Gather eligible windows on monitor 2. Leave windows already there in place. |
+| `window send 2` | Move only the window active before opening Flow to monitor 2. |
+| `window move 1 2` | Move eligible windows from monitor 1 to monitor 2, leaving other monitors alone. |
+| `window swap 1 2` | Exchange eligible windows between monitors 1 and 2. |
+| `window rescue` | Center fully off-screen windows on the primary monitor after disconnecting a display. Partially visible and minimized windows stay put. |
 | `window undo` | Return moved windows to their original monitors, positions, sizes and maximized states where possible. |
+
+The four new commands require v0.4.0. The v0.3.1 download above does not include them. Use `window send` to list destinations or `window swap` to list pairs. If no eligible active window was recorded, switch back to the intended window and reopen Flow. The plugin never substitutes another window.
+
+`send`, `move` and `swap` share the same undo history. Undo returns each window to its first recorded layout. Rescue cannot be undone to avoid sending windows off screen again.
 
 **Restore before quitting Flow.** The plugin keeps both histories in memory. If you gathered windows and then minimized them, run `window restore` first and `window undo` second.
 

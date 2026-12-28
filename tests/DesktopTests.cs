@@ -22,6 +22,7 @@ public class DesktopTests
         ];
         public HashSet<WindowId> Hidden = [new(5, 50, 5)];
         public List<WindowInfo> Restored = [];
+        public WindowId? ActiveWindow { get; set; }
         public int Deny;
 
         public MonitorInfo[] Monitors() => Screens;
@@ -284,7 +285,7 @@ public class DesktopTests
         var plugin = new Main(mock, (_, _) => throw new InvalidOperationException());
         var menu = plugin.Query(new Query { ActionKeyword = "window" });
         Assert.That(menu.Select(x => x.AutoCompleteText), Is.EquivalentTo(new[] {
-            "window hide", "window move", "window restore", "window undo" }));
+            "window hide", "window move", "window send", "window swap", "window rescue", "window restore", "window undo" }));
         Assert.That(plugin.Results("window", "h").Single().AutoCompleteText, Is.EqualTo("window hide"));
         foreach (var command in new[] { "hide 2", "HIDE 2", "hide all", "restore", "move 3", "undo" })
         {
@@ -299,6 +300,85 @@ public class DesktopTests
         Assert.That(mock.Hidden.Count, Is.EqualTo(1));
     }
 
+    [Test]
+    public async Task SendCapturesOneWindowAtQueryTimeAndUndoRestoresIt()
+    {
+        var mock = new MockDesktop();
+        var before = mock.Visible.ToArray();
+        mock.ActiveWindow = before[3].Id;
+        var plugin = new Main(mock);
+        var action = plugin.Results("window", "send 1").Single();
+        mock.ActiveWindow = before[2].Id;
+        await action.ExecuteAsync(new ActionContext());
+        Assert.That(mock.Visible.Take(3), Is.EqualTo(before.Take(3)));
+        Assert.That(mock.Visible[3], Is.EqualTo(before[3] with { Device = "A" }));
+        await plugin.Results("window", "undo").Single().ExecuteAsync(new ActionContext());
+        Assert.That(mock.Visible, Is.EqualTo(before));
+    }
+
+    [Test]
+    public async Task SendNeverGuessesWhenTargetIsMissingOrReused()
+    {
+        var mock = new MockDesktop();
+        var plugin = new Main(mock);
+        foreach (var id in new WindowId?[] { null, new(2, 999, 2), mock.Visible[0].Id })
+        {
+            mock.ActiveWindow = id;
+            var before = mock.Visible.ToArray();
+            await plugin.Results("window", "send 1").Single().ExecuteAsync(new ActionContext());
+            Assert.That(mock.Visible, Is.EqualTo(before));
+        }
+    }
+
+    [TestCase("move 2 1", "AACA")]
+    [TestCase("swap 1 2", "BACA")]
+    [TestCase("swap 2 1", "BACA")]
+    public async Task PairCommandsRespectSourceAndUndo(string input, string devices)
+    {
+        var mock = new MockDesktop();
+        var before = mock.Visible.ToArray();
+        var plugin = new Main(mock);
+        await plugin.Results("window", input).Single().ExecuteAsync(new ActionContext());
+        Assert.That(string.Concat(mock.Visible.Select(w => w.Device)), Is.EqualTo(devices));
+        await plugin.Results("window", "undo").Single().ExecuteAsync(new ActionContext());
+        Assert.That(mock.Visible, Is.EqualTo(before));
+    }
+
+    [Test]
+    public void SwapTracksOnlySuccessfulMovesAndValidatesBothScreens()
+    {
+        var mock = new MockDesktop { Deny = 2 };
+        var desktop = new Desktop(mock);
+        Assert.That(desktop.Execute(Command.Swap, "A", "D").Missing, Is.True);
+        Assert.That(desktop.Execute(Command.Swap, "B", "A"), Is.EqualTo(new Outcome(2, 1)));
+        Assert.That(desktop.Execute(Command.Undo), Is.EqualTo(new Outcome(2, 0)));
+    }
+
+    [Test]
+    public async Task RescueCentersOnlyStrandedWindowsEvenWhenNearestMonitorIsPrimary()
+    {
+        var mock = new MockDesktop();
+        mock.Visible[0] = mock.Visible[0] with { Normal = new(-900, 0, 800, 600), Offscreen = true };
+        mock.Visible[1] = mock.Visible[1] with { Normal = new(5000, 0, 3000, 2000), Offscreen = true };
+        var partial = mock.Visible[2] = mock.Visible[2] with { Normal = new(-700, 0, 800, 600) };
+        var plugin = new Main(mock);
+        await plugin.Results("window", "rescue").Single().ExecuteAsync(new ActionContext());
+        Assert.That(mock.Visible[0].Normal, Is.EqualTo(new Rectangle(560, 240, 800, 600)));
+        Assert.That(mock.Visible[1].Device, Is.EqualTo("A"));
+        Assert.That(mock.Visible[1].Normal, Is.EqualTo(mock.Screens[0].Workspace));
+        Assert.That(mock.Visible[2], Is.EqualTo(partial));
+        var after = mock.Visible.ToArray();
+        await plugin.Results("window", "undo").Single().ExecuteAsync(new ActionContext());
+        Assert.That(mock.Visible, Is.EqualTo(after));
+    }
+
+    [TestCase("swap 1 1")]
+    [TestCase("swap 1 4")]
+    [TestCase("swap 1 2 3")]
+    [TestCase("move 2 2")]
+    [TestCase("move 0 1")]
+    [TestCase("send 2 3")]
+    [TestCase("rescue 1")]
     [TestCase("move 5")]
     [TestCase("hide 2 other")]
     [TestCase("hide -1")]

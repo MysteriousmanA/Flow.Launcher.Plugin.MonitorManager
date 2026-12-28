@@ -9,13 +9,61 @@ using System.Windows.Forms;
 
 namespace Flow.Launcher.Plugin.MonitorManager;
 
-internal sealed class WindowsDesktop : IDesktop
+internal sealed class WindowsDesktop : IDesktop, IDisposable
 {
     private const int GwlStyle = -16, GwlExStyle = -20;
     internal const int MinimizeBox = 0x20000, Caption = 0xc00000, Child = 0x40000000;
     internal const int ToolWindow = 0x80, Topmost = 0x8, NoActivate = 0x08000000;
     private const int DwmCloaked = 14, GwOwner = 4;
     private const int ShowMinNoActive = 7, ShowNoActivate = 4;
+
+    // Foreground events are delivered on the installing thread. Use Flow's UI
+    // dispatcher so the hook has a message pump even when Init runs on a worker.
+    private readonly object focusLock = new();
+    private WindowId? active;
+    private WinEventProc? callback;
+    private nint hook;
+    private bool disposed;
+
+    public WindowId? ActiveWindow
+    {
+        get { lock (focusLock) return active; }
+    }
+
+    public void TrackForeground()
+    {
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+        {
+            if (disposed || hook != 0) return;
+            const uint foreground = 3, skipOwnProcess = 2;
+            callback = (_, _, hwnd, _, _, _, _) => Remember(hwnd);
+            hook = SetWinEventHook(foreground, foreground, 0, callback, 0, 0, skipOwnProcess);
+            if (hook != 0) Remember(GetForegroundWindow());
+        });
+    }
+
+    private void Remember(nint hwnd)
+    {
+        var id = Identify(hwnd);
+        if (id.Process == Environment.ProcessId) return;
+        lock (focusLock) active = id.Thread == 0 ? null : id;
+    }
+
+    public void Dispose()
+    {
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+        {
+            disposed = true;
+            if (hook != 0 && UnhookWinEvent(hook)) hook = 0;
+        });
+    }
+
+    private delegate void WinEventProc(nint hook, uint type, nint hwnd, int obj, int child, uint thread, uint time);
+    [DllImport("user32.dll")] private static extern nint SetWinEventHook(uint min, uint max, nint module,
+        WinEventProc callback, uint process, uint thread, uint flags);
+    [DllImport("user32.dll")] private static extern bool UnhookWinEvent(nint hook);
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint hwnd, uint flags);
 
     public MonitorInfo[] Monitors()
     {
@@ -99,7 +147,8 @@ internal sealed class WindowsDesktop : IDesktop
         if (!GetWindowPlacement(hwnd, ref placement)) return null;
         var normal = placement.Normal;
         return new(id, device, IsZoomed(hwnd),
-            Rectangle.FromLTRB(normal.Left, normal.Top, normal.Right, normal.Bottom));
+            Rectangle.FromLTRB(normal.Left, normal.Top, normal.Right, normal.Bottom),
+            Offscreen: MonitorFromWindow(hwnd, 0) == 0);
     }
 
     public bool Minimize(WindowInfo window) =>

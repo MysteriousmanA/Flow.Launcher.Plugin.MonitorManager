@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Flow.Launcher.Plugin.MonitorManager;
 
-public sealed class Main : IPlugin
+public sealed class Main : IPlugin, IDisposable
 {
     private readonly IDesktop windows;
     private readonly Desktop desktop;
@@ -22,7 +22,13 @@ public sealed class Main : IPlugin
         this.choose = choose ?? MonitorPicker.ShowAsync;
     }
 
-    public void Init(PluginInitContext context) => api = context.API;
+    public void Init(PluginInitContext context)
+    {
+        api = context.API;
+        if (windows is WindowsDesktop native) native.TrackForeground();
+    }
+
+    public void Dispose() => (windows as IDisposable)?.Dispose();
 
     internal static string Text(string zh, string en) =>
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? zh : en;
@@ -51,7 +57,18 @@ public sealed class Main : IPlugin
             $"{keyword} undo  ·  " + Text("恢复被移动窗口的位置和大小", "Return moved windows to their original layout"),
             $"{keyword} undo", Command.Undo, score: 300);
 
-        if (argument.Length == 0)
+        Result Expand(string name, string title, string syntax) => new()
+        {
+            Title = title, SubTitle = syntax, IcoPath = "monitor.png",
+            AutoCompleteText = $"{keyword} {name}",
+            Action = _ => { api?.ChangeQuery($"{keyword} {name} "); return false; }
+        };
+        Result Rescue() => Entry(Text("找回完全移出屏幕的窗口", "Recover off-screen windows"),
+            $"{keyword} rescue  ·  " + Text("移回主屏中央，不能撤销", "Center on primary monitor, cannot be undone"),
+            $"{keyword} rescue", Command.Rescue);
+
+        if (argument.Length == 0 && verb == "rescue") return [Rescue()];
+        if (argument.Length == 0 && verb is not ("send" or "swap"))
         {
             if (verb == "restore") return [Restore()];
             if (verb == "undo") return [Undo()];
@@ -60,6 +77,11 @@ public sealed class Main : IPlugin
                 var menu = new List<Result>();
                 if ("hide".StartsWith(verb, StringComparison.Ordinal)) menu.Add(Picker(false));
                 if ("move".StartsWith(verb, StringComparison.Ordinal)) menu.Add(Picker(true));
+                if ("send".StartsWith(verb, StringComparison.Ordinal))
+                    menu.Add(Expand("send", Text("移动上一个活动窗口", "Move the previous active window"), $"{keyword} send <N>"));
+                if ("swap".StartsWith(verb, StringComparison.Ordinal))
+                    menu.Add(Expand("swap", Text("交换两块屏幕的窗口", "Swap windows between monitors"), $"{keyword} swap <A> <B>"));
+                if ("rescue".StartsWith(verb, StringComparison.Ordinal)) menu.Add(Rescue());
                 if ("restore".StartsWith(verb, StringComparison.Ordinal)) menu.Add(Restore());
                 if ("undo".StartsWith(verb, StringComparison.Ordinal)) menu.Add(Undo());
                 if (menu.Count != 0) return menu;
@@ -72,7 +94,7 @@ public sealed class Main : IPlugin
                 $"{hide} all", Command.All)];
 
         bool move = verb == "move";
-        if (!move && verb != "hide")
+        if (!move && verb is not ("hide" or "send" or "swap"))
             return [new Result
             {
                 Title = Text("请选择窗口操作", "Choose a window action"),
@@ -83,30 +105,61 @@ public sealed class Main : IPlugin
 
         var screens = windows.Monitors();
         var results = new List<Result>();
-        if (argument.Length == 0 && screens.Length > 0)
-            results.Add(Picker(move));
-
-        foreach (var screen in screens.OrderByDescending(s => s.AtCursor))
+        var numbers = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (verb == "swap" || move && numbers.Length == 2)
         {
-            if (argument.Length != 0 && argument != screen.Number.ToString(CultureInfo.InvariantCulture))
-                continue;
+            foreach (var a in screens)
+            foreach (var b in screens)
+            {
+                if (a == b || numbers.Length > 2 || numbers.Length == 0 && a.Number > b.Number ||
+                    numbers.Length > 0 && numbers[0] != a.Number.ToString(CultureInfo.InvariantCulture) ||
+                    numbers.Length == 2 && numbers[1] != b.Number.ToString(CultureInfo.InvariantCulture)) continue;
+                string cmd = $"{keyword} {verb} {a.Number} {b.Number}";
+                string title = move
+                    ? Text($"将 {a.Number} 号屏的窗口移到 {b.Number} 号屏", $"Move windows from monitor {a.Number} to {b.Number}")
+                    : Text($"交换 {a.Number} 和 {b.Number} 号屏的窗口", $"Swap windows on monitors {a.Number} and {b.Number}");
+                results.Add(Entry(title, $"{cmd}  ·  {keyword} undo", cmd, move ? Command.Move : Command.Swap,
+                    b.Device, source: a.Device));
+            }
+        }
+        else if (verb == "send")
+        {
+            var active = windows.ActiveWindow;
+            foreach (var screen in screens.OrderByDescending(s => s.AtCursor))
+            {
+                if (argument.Length != 0 && argument != screen.Number.ToString(CultureInfo.InvariantCulture)) continue;
+                string cmd = $"{keyword} send {screen.Number}";
+                results.Add(Entry(Text($"将上一个活动窗口移到 {screen.Number} 号屏", $"Move previous active window to monitor {screen.Number}"),
+                    $"{cmd}  ·  {screen.Width} × {screen.Height}", cmd, Command.Send, screen.Device, active: active));
+            }
+        }
+        else
+        {
+            if (argument.Length == 0 && screens.Length > 0)
+                results.Add(Picker(move));
 
-            var prefix = move ? $"{keyword} move" : hide;
-            var cmd = $"{prefix} {screen.Number}";
-            var info = $"{cmd}  ·  {screen.Width} × {screen.Height}";
-            if (screen.Primary) info += Text("  ·  主屏", "  ·  Primary");
-            if (screen.AtCursor) info += Text("  ·  鼠标所在屏幕", "  ·  Cursor");
-            bool restore = !move && desktop.HasSession(screen.Device);
-            var title = move
-                ? Text($"将其他屏幕的窗口集中到 {screen.Number} 号屏", $"Gather windows on monitor {screen.Number}")
-                : restore
-                    ? Text($"恢复 {screen.Number} 号屏的窗口", $"Restore windows on monitor {screen.Number}")
-                    : Text($"收起 {screen.Number} 号屏的窗口", $"Hide windows on monitor {screen.Number}");
-            info += move ? Text($"  ·  {keyword} undo 可还原", $"  ·  {keyword} undo to restore")
-                : restore ? Text("  ·  仅恢复插件收起的窗口", "  ·  Only windows minimized by this plugin")
-                          : Text("  ·  再次执行可恢复", "  ·  Run again to restore");
-            results.Add(Entry(title, info, cmd, move ? Command.Move : Command.Toggle,
-                screen.Device, screen.AtCursor ? 1000 : 500 - screen.Number));
+            foreach (var screen in screens.OrderByDescending(s => s.AtCursor))
+            {
+                if (argument.Length != 0 && argument != screen.Number.ToString(CultureInfo.InvariantCulture))
+                    continue;
+
+                var prefix = move ? $"{keyword} move" : hide;
+                var cmd = $"{prefix} {screen.Number}";
+                var info = $"{cmd}  ·  {screen.Width} × {screen.Height}";
+                if (screen.Primary) info += Text("  ·  主屏", "  ·  Primary");
+                if (screen.AtCursor) info += Text("  ·  鼠标所在屏幕", "  ·  Cursor");
+                bool restore = !move && desktop.HasSession(screen.Device);
+                var title = move
+                    ? Text($"将其他屏幕的窗口集中到 {screen.Number} 号屏", $"Gather windows on monitor {screen.Number}")
+                    : restore
+                        ? Text($"恢复 {screen.Number} 号屏的窗口", $"Restore windows on monitor {screen.Number}")
+                        : Text($"收起 {screen.Number} 号屏的窗口", $"Hide windows on monitor {screen.Number}");
+                info += move ? Text($"  ·  {keyword} undo 可还原", $"  ·  {keyword} undo to restore")
+                    : restore ? Text("  ·  仅恢复插件收起的窗口", "  ·  Only windows minimized by this plugin")
+                              : Text("  ·  再次执行可恢复", "  ·  Run again to restore");
+                results.Add(Entry(title, info, cmd, move ? Command.Move : Command.Toggle,
+                    screen.Device, screen.AtCursor ? 1000 : 500 - screen.Number));
+            }
         }
 
         if (results.Count == 0)
@@ -115,7 +168,12 @@ public sealed class Main : IPlugin
             results.Add(new Result
             {
                 Title = Text($"可用屏幕编号：{available}", $"Available monitors: {available}"),
-                SubTitle = $"{hide} <N>  ·  {keyword} move <N>  ·  {keyword} undo  ·  {keyword} restore",
+                SubTitle = verb switch
+                {
+                    "swap" => $"{keyword} swap <A> <B>",
+                    "move" => $"{keyword} move <N>  ·  {keyword} move <A> <B>",
+                    _ => $"{keyword} {verb} <N>"
+                },
                 IcoPath = "monitor.png",
                 Action = _ => false
             });
@@ -124,7 +182,7 @@ public sealed class Main : IPlugin
     }
 
     private Result Entry(string title, string subtitle, string completion, Command command,
-        string? device = null, int score = 500, bool pick = false) => new()
+        string? device = null, int score = 500, bool pick = false, string? source = null, WindowId? active = null) => new()
     {
         Title = title,
         SubTitle = subtitle,
@@ -150,7 +208,7 @@ public sealed class Main : IPlugin
                         return false;
                     }
                 }
-                var result = await Task.Run(() => desktop.Execute(command, target));
+                var result = await Task.Run(() => desktop.Execute(command, target, source, active));
                 if (result.Missing)
                     api?.ShowMsgError(Text("屏幕已断开，请重新搜索", "Monitor disconnected. Search again."));
                 else if (command == Command.Undo && result.Failed > 0)
@@ -158,10 +216,12 @@ public sealed class Main : IPlugin
                         Text("请确认原屏幕已连接、窗口未最小化，再重试", "Reconnect the original monitor and unminimize the windows, then retry."));
                 else if (result.Failed > 0)
                     api?.ShowMsgError(Text($"有 {result.Failed} 个窗口未能切换", $"Could not switch {result.Failed} window(s)"));
+                else if (command == Command.Send && result.Changed == 0)
+                    api?.ShowMsg(Text("没有可移动的活动窗口，或窗口已在目标屏幕", "No eligible active window, or already on that monitor"));
                 else if (result.Changed == 0)
                     api?.ShowMsg(Text("没有需要切换的窗口", "No eligible windows"));
-                else if (command == Command.Move)
-                    api?.ShowMsg(Text($"已集中 {result.Changed} 个窗口", $"Moved {result.Changed} window(s)"));
+                else if (command is Command.Move or Command.Send or Command.Swap or Command.Rescue)
+                    api?.ShowMsg(Text($"已移动 {result.Changed} 个窗口", $"Moved {result.Changed} window(s)"));
                 else if (command == Command.Undo)
                     api?.ShowMsg(Text($"已还原 {result.Changed} 个窗口", $"Restored {result.Changed} window(s)"));
                 return !result.Missing;

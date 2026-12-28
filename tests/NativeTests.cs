@@ -15,6 +15,7 @@ public class NativeTests
     // Never pass an unrelated HWND to the state-changing API, even on an assertion failure.
     private sealed class FixtureOnly(WindowsDesktop desktop, int pid, HashSet<nint> allowed) : IDesktop
     {
+        public WindowId? ActiveWindow => null;
         private bool Owns(WindowId id) => id.Process == pid && allowed.Contains(id.Handle);
         public MonitorInfo[] Monitors() => desktop.Monitors();
         public IEnumerable<WindowInfo> Candidates(string device) =>
@@ -80,6 +81,19 @@ public class NativeTests
                 {
                     if (screens.Length < 2) Assert.Ignore("Requires two monitors");
                     var before = screens.SelectMany(s => windows.Candidates(s.Device)).ToArray();
+                    if (m == screens[0])
+                    {
+                        var other = screens[1].Device;
+                        var single = eligible.Single(w => !w.Maximized);
+                        Assert.That(desktop.Execute(Command.Send, other, active: single.Id), Is.EqualTo(new Outcome(1, 0)));
+                        Assert.That(windows.Candidates(other).Any(w => w.Id == single.Id), Is.True);
+                        Assert.That(desktop.Execute(Command.Undo), Is.EqualTo(new Outcome(1, 0)));
+                        Assert.That(desktop.Execute(Command.Move, other, m.Device), Is.EqualTo(new Outcome(2, 0)));
+                        Assert.That(desktop.Execute(Command.Undo), Is.EqualTo(new Outcome(2, 0)));
+                        Assert.That(desktop.Execute(Command.Swap, other, m.Device), Is.EqualTo(new Outcome(4, 0)));
+                        Assert.That(windows.Candidates(other).Select(w => w.Id), Is.EquivalentTo(eligible.Select(w => w.Id)));
+                        Assert.That(desktop.Execute(Command.Undo), Is.EqualTo(new Outcome(4, 0)));
+                    }
                     var outcome = desktop.Execute(Command.Move, m.Device);
                     Thread.Sleep(300);
                     var after = screens.SelectMany(s => windows.Candidates(s.Device)).ToArray();
