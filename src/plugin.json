@@ -1,0 +1,11 @@
+{
+  "ID": "815C8D88B57C4034B47274988BAA887E",
+  "ActionKeyword": "desk",
+  "Name": "Monitor Manager",
+  "Description": "Show a single desktop or gather windows on one monitor and restore their original layout.",
+  "Author": "MysteriousmanA",
+  "Version": "0.2.0",
+  "Language": "csharp",
+  "ExecuteFileName": "Flow.Launcher.Plugin.MonitorManager.dll",
+  "IcoPath": "monitor.png"
+}
