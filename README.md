@@ -1,6 +1,6 @@
 # Monitor Manager for Flow Launcher
 
-[Download v0.3.0](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Testing](#testing)
+[Download v0.3.0](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [简体中文](README.zh-CN.md) · [Installation](#installation) · [Commands](#commands) · [Shortcuts](#query-shortcuts) · [Testing](#testing)
 
 Manage windows across physical monitors with [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) on Windows. Type `window hide` or `window move` and [choose a screen](#choose-a-monitor) with the pointer, keyboard or layout diagram.
 
@@ -32,6 +32,29 @@ Type `window hide` or `window move` and press Enter on the first result. The pic
 - **Over remote access** — Click a numbered tile on the visible screen to select any monitor. Every screen shows the same scaled diagram of your monitor layout. No desktop images are captured.
 - **Keyboard** — Navigate by physical direction with the arrow keys or cycle with Tab and Shift+Tab. Press Enter to confirm.
 - **Cancel** — Press Esc or right-click. Switching apps, a display change or 45 seconds of inactivity also cancels selection.
+
+## Query shortcuts
+
+Flow Launcher can expand `wh2` to `window hide 2`. After installing the plugin, add the shortcuts you want in Flow Launcher. Flow saves them in your local settings.
+
+1. Open **Settings → Hotkeys → Custom Query Shortcuts** in Flow Launcher and click **Add**.
+2. Enter `wh2` in **Shortcut** and `window hide 2` in **Expansion**, then click **Done**.
+3. Add each remaining shortcut you want as a separate entry using the table below.
+
+| Shortcut | Expansion | Action |
+| --- | --- | --- |
+| `wh` | `window hide` | Choose a monitor to hide or restore its windows. |
+| `wh1` | `window hide 1` | Hide or restore windows on monitor 1. |
+| `wh2` | `window hide 2` | Hide or restore windows on monitor 2. |
+| `wm` | `window move` | Choose where to gather windows. |
+| `wm1` | `window move 1` | Gather windows on monitor 1. |
+| `wm2` | `window move 2` | Gather windows on monitor 2. |
+| `wr` | `window restore` | Restore windows minimized by the plugin. |
+| `wu` | `window undo` | Undo window moves and restore the layout. |
+
+To test without moving any windows, type `wm` in Flow, press Enter on the first result, then press Esc to close the picker.
+
+Each shortcut matches a complete query. Check the numbers listed under `window hide` and add a separate entry for each monitor you use. For example, map `wm3` to `window move 3` for monitor 3.
 
 ## Installation
 

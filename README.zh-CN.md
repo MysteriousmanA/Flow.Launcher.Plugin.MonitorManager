@@ -1,6 +1,6 @@
 # Monitor Manager 多屏窗口管理
 
-[下载 v0.3.0 安装包](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [English](README.md) · [安装](#安装) · [命令](#命令) · [测试](#测试)
+[下载 v0.3.0 安装包](https://github.com/MysteriousmanA/Flow.Launcher.Plugin.MonitorManager/releases/download/v0.3.0/MonitorManager-0.3.0.zip) · [English](README.md) · [安装](#安装) · [命令](#命令) · [配置缩写](#配置查询缩写) · [测试](#测试)
 
 这是一个适用于 Windows 多显示器环境的 [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) 插件。输入 `window hide` 或 `window move`，就能用鼠标、键盘或[屏幕布局图](#选择目标屏幕)选择显示器。
 
@@ -32,6 +32,29 @@
 - **远程控制** — 每块屏幕都显示相同的编号布局图，按显示器的实际位置和尺寸排列。点击编号就能选择远端看不到的屏幕。布局图只显示编号，不截取桌面内容。
 - **键盘** — 方向键按布局切换，Tab 或 Shift+Tab 循环选择，Enter 确认。
 - **取消** — 按 Esc 或单击右键。切换到其他应用、显示配置变化或 45 秒无操作也会取消。
+
+## 配置查询缩写
+
+Flow Launcher 可以把 `wh2` 展开为 `window hide 2`。安装插件后，你可以自行添加这些缩写。Flow 会将它们保存在本机设置中。
+
+1. 打开 Flow Launcher 的 **设置 → 热键 → 自定义查询捷径**，点击 **添加**。
+2. 在 **捷径** 中填写 `wh2`，在 **展开** 中填写 `window hide 2`，点击 **确认**。
+3. 参照下表，将其他需要的缩写逐条添加到列表中。
+
+| 捷径 | 展开 | 作用 |
+| --- | --- | --- |
+| `wh` | `window hide` | 选择要收起或恢复窗口的屏幕。 |
+| `wh1` | `window hide 1` | 收起或恢复 1 号屏的窗口。 |
+| `wh2` | `window hide 2` | 收起或恢复 2 号屏的窗口。 |
+| `wm` | `window move` | 选择将窗口集中到哪块屏幕。 |
+| `wm1` | `window move 1` | 将窗口集中到 1 号屏。 |
+| `wm2` | `window move 2` | 将窗口集中到 2 号屏。 |
+| `wr` | `window restore` | 恢复插件在所有屏幕上收起的窗口。 |
+| `wu` | `window undo` | 撤销窗口移动，恢复原布局。 |
+
+想在不移动窗口的情况下验证配置，可以在 Flow 搜索框输入 `wm`，选中首项按 Enter，看到选屏界面后按 Esc 退出。
+
+捷径按完整输入匹配。先输入 `window hide` 核对屏幕编号，再为需要的每个编号单独添加捷径。例如，想把窗口集中到 3 号屏，可添加 `wm3` → `window move 3`。
 
 ## 安装
 
